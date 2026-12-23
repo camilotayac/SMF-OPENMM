@@ -1,0 +1,21 @@
+{
+  "source_pdf": "Paper/PDF/acs.jctc.6b01251.pdf",
+  "output_md": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/acs.jctc.6b01251/acs.jctc.6b01251.md",
+  "pages": 43,
+  "backend": "pipeline",
+  "domain": "biology",
+  "images_extracted": 20,
+  "chunked_ranges": [
+    "0-9",
+    "10-20",
+    "21-31",
+    "32-42"
+  ],
+  "integrity_report": {
+    "display_math_blocks": 10,
+    "inline_math_equations": 36,
+    "gfm_tables": 0,
+    "auto_sanitizations": 0,
+    "status": "PASSED_ZEROLOSS"
+  }
+}

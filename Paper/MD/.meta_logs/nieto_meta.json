@@ -1,0 +1,25 @@
+{
+  "pdf": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/PDF/nieto.pdf",
+  "stem": "nieto",
+  "output_dir": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/incorporation-of-the-magnetic-field-in-gromacs-validation-and-applications-in-biological-systems/.tmp_nieto",
+  "md_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/incorporation-of-the-magnetic-field-in-gromacs-validation-and-applications-in-biological-systems/nieto.md",
+  "content_list_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/incorporation-of-the-magnetic-field-in-gromacs-validation-and-applications-in-biological-systems/.tmp_nieto/nieto/auto/nieto_content_list.json",
+  "elapsed_sec": 297.73,
+  "backend": "pipeline",
+  "parse_method": "auto",
+  "formula": true,
+  "table": true,
+  "language": "en",
+  "converted_at": "2026-12-23T16:44:41.907089",
+  "status": "ok",
+  "density_anomaly_detected": false,
+  "integrity_report": {
+    "display_math_blocks": 4,
+    "inline_math_equations": 75,
+    "gfm_tables": 0,
+    "auto_sanitizations": 23,
+    "status": "REPAIRED"
+  },
+  "confidence_report": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/incorporation-of-the-magnetic-field-in-gromacs-validation-and-applications-in-biological-systems/.tmp_nieto/nieto/auto/nieto_confidence.json",
+  "domain_detected": "math"
+}
