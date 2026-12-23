@@ -133,7 +133,9 @@ $$
 La rotación de Boris preserva exactamente $|\mathbf{v}^+| = |\mathbf{v}^-|$, conserva el volumen del espacio de fases, es reversible en el tiempo y permanece estable incluso para valores elevados de $\omega_c \Delta t$.
 3. **Magnetic Velocity Verlet** (Chambliss y Franklin, 2020): extiende Velocity-Verlet para campos espacialmente inhomogéneos $\mathbf{B}(\mathbf{x})$, conservando tanto la energía cinética como el momento magnético adiabático mejor que Runge-Kutta de punto medio.
 4. **Propagador Exponencial basado en Magnus (EXP)** (Peters et al., 2023): emplea la matriz exponencial exacta del operador de rotación magnética y converge simultáneamente al esquema de Spreiter–Walter en el límite $\omega_c \Delta t \to 0$ y al movimiento ciclotrónico exacto para cualquier intensidad de campo.
+5. **Algoritmos simplécticos no canónicos explícitos y métodos exponenciales preservadores de energía** (He et al., 2015; Wang, 2018): mediante partición por operador en coordenadas no canónicas preservan el volumen del espacio de fases y la energía total en simulaciones de muy largo plazo, incluso en campos magnéticos intensos donde el momento magnético adiabático debe permanecer casi invariante.
 
+### 3.1. Esquema recomendado para NVT en OpenMM: Boris–BAOAB
 Para simulaciones biomoleculares en conjunto canónico NVT en OpenMM, la opción más robusta y eficiente en GPU es el esquema de partición simétrica **Boris–BAOAB**, que combina:
 - **B**: medio paso de fuerzas conservativas, incluyendo fuerzas del campo de fuerza, diamagnéticas y de gradiente.
 - **R (Boris)**: rotación exacta de velocidad por el campo magnético $\mathbf{B}$.
@@ -141,6 +143,19 @@ Para simulaciones biomoleculares en conjunto canónico NVT en OpenMM, la opción
 - **O**: paso estocástico exacto del termostato de Langevin (proceso de Ornstein–Uhlenbeck).
 - **A**: segundo medio paso de posiciones.
 - **R (Boris)** y **B**: segunda rotación magnética y segundo medio paso de fuerzas conservativas.
+
+### 3.2. Teoría estocástica Langevin–Lorentz, difusión anisotrópica y debate en soluciones acuosas
+La ecuación de Langevin para una partícula cargada en un campo magnético $\mathbf{B}(\mathbf{r})$ es $m\dot{\mathbf{v}} = \mathbf{F}_{\text{cons}}(\mathbf{r}) - \gamma\mathbf{v} + q(\mathbf{v}\times\mathbf{B}(\mathbf{r})) + \sqrt{2\gamma k_B T}\,\boldsymbol{\xi}(t)$. Los desarrollos teóricos recientes en física estadística fuera de equilibrio establecen cuatro resultados esenciales para interpretar y validar simulaciones en `SMF-OPENMM`:
+1. **Difusión anisotrópica exacta** (Abdoli, Vuijk et al., 2019): la fuerza de Lorentz reduce la difusión en el plano perpendicular al campo sin alterar la difusión paralela, según:
+
+$$
+D_\parallel = D_0, \qquad D_\perp = \frac{D_0}{1 + \kappa^2}, \qquad \kappa = \frac{qB}{\gamma} = \omega_c \tau_{\text{th}}
+$$
+
+   donde $\tau_{\text{th}} = m/\gamma$ es el tiempo de relajación térmica de la velocidad. Este resultado proporciona una referencia analítica exacta para validar el integrador Boris–BAOAB en solución.
+2. **Límite sobreamortiguado y flujos rotacionales no difusivos** (Chun et al., 2018; Vuijk et al., 2019): en el límite de masa pequeña ($m \to 0$) con $\mathbf{B}(\mathbf{r})$ espacialmente variable, el límite sobreamortiguado correcto difiere del límite de alta fricción ($\gamma \to \infty$), introduce ruido efectivo no blanco y requiere un término de deriva adicional para preservar la distribución estacionaria de Boltzmann y evitar flujos espurios.
+3. **Tasas de escape de Kramers y acoplamiento fuera de equilibrio** (Abdoli et al., 2023): un campo magnético estático por sí solo únicamente reescala el prefactor difusivo de la tasa de escape sobre una barrera potencial sin alterar la altura de la barrera. Únicamente cuando se combina con una fuerza no conservativa o flujo externo fuera de equilibrio se modifica la barrera efectiva.
+4. **Soluciones acuosas en volumen frente a canales iónicos confinados**: en agua líquida en volumen a campos de laboratorio ($B \le 1\text{ T}$), la fuerza de Lorentz sobre cargas parciales es hasta ocho órdenes de magnitud menor que las fuerzas electrostáticas y térmicas instantáneas, lo que explica por qué en simulaciones bien convergidas de equilibrio los efectos en volumen son despreciables. En contraste, dentro de **canales iónicos de membrana** con radios nanométricos, la deflexión ciclotrónica de Lorentz puede incrementar la fricción efectiva entre los iones y las paredes del poro, reduciendo la conductancia del canal y modulando la excitabilidad neuronal (arXiv:2001.08256, 2020).
 
 ---
 
@@ -178,22 +193,50 @@ $$
 ### 4.3. Protocolo de validación numérica sugerido
 Antes de simular sistemas membrana-proteína complejos, `SMF-OPENMM` debe superar cuatro pruebas de verificación física:
 1. **Ion libre ($\mathrm{Na}^+$ y $\mathrm{Cl}^-$ en NVE)**: verificar radio de Larmor $r_L$, período ciclotrónico $T = 2\pi/\omega_c$, sentido de giro dependiente del signo de $q$ y conservación exacta de la energía cinética incluso a $B = 1\ \mathrm{MT}$ (superando la inestabilidad reportada en Nieto-Giraldo et al.).
-2. **Prueba de Bohr–van Leeuwen en electrolito y agua explícita (NVT)**: confirmar que la fuerza de Lorentz sola preserva la función de distribución radial $g(r)$ y la energía potencial media dentro del error estadístico, mientras permite medir cambios dinámicos en el coeficiente de autodifusión paralelo y perpendicular ($D_\parallel$ frente a $D_\perp$).
+2. **Prueba de Bohr–van Leeuwen y difusión anisotrópica en electrolito y agua (NVT)**: confirmar que la fuerza de Lorentz sola preserva la función de distribución radial $g(r)$ y la energía potencial media dentro del error estadístico, y verificar la ley $D_\perp / D_\parallel = 1 / (1 + \kappa^2)$ en régimen de Langevin.
 3. **Torque diamagnético en modelo mínimo**: verificar que una hélice $\alpha$ aislada ($\Delta\chi > 0$) y una cadena acilo lipídica ($\Delta\chi < 0$) se orientan respectivamente paralela y perpendicular a $\mathbf{B}$, reproduciendo la distribución de Boltzmann $P(\theta) \propto \sin\theta \exp[-U_{\text{dia}}(\theta)/(k_B T)]$.
-4. **Sistema acoplado proteína de membrana + bicapa + agua + iones**: evaluar estabilidad térmica, presión semi-isotrópica, orden de cadenas lipídicas ($S_{CD}$), desviación cuadrática media (RMSD) y orientación respecto a $\mathbf{B}$ con y sin anisotropía diamagnética activada.
+4. **Sistema acoplado proteína de membrana + bicapa + agua + iones**: evaluar estabilidad térmica, presión semi-isotrópica, orden de cadenas lipídicas ($S_{CD}$), desviación cuadrática media (RMSD), conductancia iónica en poro y orientación respecto a $\mathbf{B}$ con y sin anisotropía diamagnética activada.
 
 ---
 
-## 5. Referencias verificadas en `Paper/PDF/`
+## 5. Comparativa de implementaciones en otros motores de dinámica molecular y herramientas multiescala
 
-1. Babaei, M., Jones, I. C., Dayal, K., y Mauter, M. S. (2017). Computing the Diamagnetic Susceptibility and Diamagnetic Anisotropy of Membrane Proteins from Structural Subunits. *Journal of Chemical Theory and Computation*, 13(6), 2945–2953. DOI: `10.1021/acs.jctc.6b01251`. Archivo: `acs.jctc.6b01251.pdf`.
-2. Chambliss, A., y Franklin, J. (2020). A Magnetic Velocity Verlet Method. *arXiv preprint*, arXiv:2008.11810. Archivo: `magnetic-velocity-verlet-2020.pdf`.
-3. Eastman, P., Galvelis, R., Peláez, R. P., Abreu, C. R. A., Farr, S. E., Gallicchio, E., et al. (2024). OpenMM 8: Molecular Dynamics Simulation with Machine Learning Potentials. *Journal of Physical Chemistry B*, 128(1), 109–116. arXiv:2310.03121. Archivo: `eastman-2024-openmm8.pdf`.
-4. Geiser, J., y Riedel, F. (2014). Comparison of Integrators for Electromagnetic Particle in Cell Methods: Algorithms and Applications. *arXiv preprint*, arXiv:1411.0816. Archivo: `boris-integrators-comparison-2014.pdf`.
-5. Hernando, A., y Oliviero, A. (2020). Effects of Moderate Static Magnetic Field on Neural Systems Is a Non-invasive Mechanical Stimulation of the Brain Possible Theoretically? *Frontiers in Neuroscience*, 14, 419. DOI: `10.3389/fnins.2020.00419`. Archivo: `hernando-2020-smf-diamagnetic-anisotropy-membranes.pdf`.
-6. Hernández Velázquez, J. D., Nussinov, Z., y Gama Goicochea, A. (2023). Self-Diffusion and Structure of a Quasi Two-Dimensional, Classical Coulomb Gas Under Increasing Magnetic Field and Temperature. *arXiv preprint*, arXiv:2312.09318. Archivo: `bohr-van-leeuwen-2d-coulomb-magnetic-md-2023.pdf`.
-7. Meister, M. (2016). Physical limits to magnetogenetics. *eLife*, 5, e17210. arXiv:1604.01359. Archivo: `meister-2016-physical-limits-magnetogenetics.pdf`.
-8. Nieto-Giraldo, D. F., Rodas Rodríguez, J. M., y Torres-Osorio, J. I. Incorporation of the magnetic field in GROMACS: validation and applications in biological systems. Universidad de Caldas. Archivo: `nieto.pdf`.
-9. Peters, L. D. M., Tellgren, E. I., y Helgaker, T. (2023). Propagators for molecular dynamics in a magnetic field. *arXiv preprint*, arXiv:2306.08332. Archivo: `peters-2023-propagators-md-magnetic-field.pdf`.
-10. Worcester, D. L. (1978). Structural origins of diamagnetic anisotropy in proteins. *Proceedings of the National Academy of Sciences of the United States of America*, 75(11), 5475–5477. Archivo: `worcester-1978-structural-origins-of-diamagnetic-anisotropy-in-proteins.pdf`.
-11. Zablotskii, V., Polyakova, T., Lunov, O., y Dejneka, A. (2016). How a High-Gradient Magnetic Field Could Affect Cell Life. *Scientific Reports*, 6, 37407. DOI: `10.1038/srep37407`. Archivo: `zablotskii-2016-high-gradient-magnetic-field-cell-life.pdf`.
+El ecosistema de simulación magnética se distribuye en cinco familias complementarias, resumidas en la Tabla 2.
+
+### Tabla 2. Comparativa de implementaciones de campos magnéticos en motores de MD y software acoplado
+
+| Plataforma / Motor | Física magnética implementada | Integrador / Solver | Fortalezas y limitaciones para biomoléculas | Referencia clave |
+| :--- | :--- | :--- | :--- | :--- |
+| **GROMACS (modificado)** | Fuerza de Lorentz homogénea sobre cargas parciales | Velocity-Verlet modificado (Spreiter–Walter) | Fácil integración con campos de fuerza biomoleculares, pero requiere recompilar C++, carece de diamagnetismo e inestable a 1 MT | Nieto-Giraldo et al. |
+| **LAMMPS (`SPIN` package)** | Dinámica acoplada espín–red (SD-MD), intercambio $J(r_{ij})$, anisotropía de Néel, Zeeman | Integrador simpléctico Suzuki–Trotter para $(\mathbf{r}, \mathbf{p}, \mathbf{s})$ | Estándar para cristales magnéticos y materiales magnetoelásticos a gran escala; diseñado para espines atómicos en sólidos, no para biomembranas diamagnéticas | Nieves, Tranchida et al. (2021) |
+| **ESPResSo** | Dipolos magnéticos rígidos o dinámicos (LLG), interacciones dipolo–dipolo de largo alcance (`P²NFFT`), campo externo | Langevin traslacional/rotacional + Landau–Lifshitz–Gilbert estocástico | Excelente para ferrofluidos, geles magnéticos y coloides superparamagnéticos con condiciones abiertas; orientación mesoscópica más que atomística proteica | Weeber et al. (2018) |
+| **AIMD en campo magnético** | Fuerza de Lorentz nuclear + apantallamiento electrónico (fuerza de Berry) + orbitales de London (GIAO) | Propagador exponencial de Magnus (EXP) | Máximo rigor cuántico para moléculas pequeñas y cálculo de tensores $\boldsymbol{\chi}$; costo computacional prohibitivo para proteínas hidratadas | Peters, Tellgren y Helgaker (2023) |
+| **MolSpin / Redes tensoriales** | Dinámica cuántica de espín de pares radicalarios (Zeeman, hiperfino, dipolar, intercambio) | Ecuación de Liouville–von Neumann / MPS / ecuación estocástica de Schrödinger | Explica magnetorrecepción en campos débiles ($\sim 50\ \mu\text{T}$) como criptocromos usando trayectorias MD como entrada; no retroalimenta fuerzas a la MD clásica | Hino, Frantzov, Kurashige y Antill (2025) |
+| **OpenMM 8 (`SMF-OPENMM`)** | Fuerza de Lorentz + anisotropía diamagnética diferenciable + gradiente de Kelvin + Faraday | `CustomIntegrator` (Boris–BAOAB) + `CustomCompoundBondForce` / `TorchForce` en GPU | No requiere recompilar el motor C++, corre nativamente en GPU y unifica por primera vez Lorentz y diamagnetismo de proteínas y lípidos en MD biomolecular | Eastman et al. (2024); este diseño |
+
+---
+
+## 6. Referencias verificadas en `Paper/PDF/` (21 artículos)
+
+1. Abdoli, I., Vuijk, H. D., Sommer, J.-U., Brader, J. M., y Sharma, A. (2019). Nondiffusive Fluxes in Brownian System with Lorentz Force. *arXiv preprint*, arXiv:1908.03101. Archivo: `vuijk-2019-lorentz-anisotropic-diffusion.pdf`.
+2. Abdoli, I., Löwen, H., Sommer, J.-U., y Sharma, A. (2023). Tailoring the escape rate of a Brownian particle by combining a vortex flow with a magnetic field. *arXiv preprint*, arXiv:2301.00589. Archivo: `abdoli-2023-kramers-escape-magnetic-field.pdf`.
+3. Anónimo (preprint IEEE). (2020). The Lorentz Force on Ions in Membrane Channels of Neurons as a Mechanism for Transcranial Static Magnetic Stimulation. *arXiv preprint*, arXiv:2001.08256. Archivo: `lorentz-force-ions-membrane-channels-2020.pdf`.
+4. Babaei, M., Jones, I. C., Dayal, K., y Mauter, M. S. (2017). Computing the Diamagnetic Susceptibility and Diamagnetic Anisotropy of Membrane Proteins from Structural Subunits. *Journal of Chemical Theory and Computation*, 13(6), 2945–2953. DOI: `10.1021/acs.jctc.6b01251`. Archivo: `acs.jctc.6b01251.pdf`.
+5. Chambliss, A., y Franklin, J. (2020). A Magnetic Velocity Verlet Method. *arXiv preprint*, arXiv:2008.11810. Archivo: `magnetic-velocity-verlet-2020.pdf`.
+6. Chun, H.-M., Durang, X., y Noh, J. D. (2018). Emergence of Nonwhite Noise in Langevin Dynamics with Magnetic Lorentz Force. *arXiv preprint*, arXiv:1710.04676. Archivo: `chun-2018-langevin-lorentz-nonwhite-noise.pdf`.
+7. Eastman, P., Galvelis, R., Peláez, R. P., Abreu, C. R. A., Farr, S. E., Gallicchio, E., et al. (2024). OpenMM 8: Molecular Dynamics Simulation with Machine Learning Potentials. *Journal of Physical Chemistry B*, 128(1), 109–116. arXiv:2310.03121. Archivo: `eastman-2024-openmm8.pdf`.
+8. Geiser, J., y Riedel, F. (2014). Comparison of Integrators for Electromagnetic Particle in Cell Methods: Algorithms and Applications. *arXiv preprint*, arXiv:1411.0816. Archivo: `boris-integrators-comparison-2014.pdf`.
+9. He, Y., Sun, Y., Zhou, Z., Liu, J., y Qin, H. (2015). Explicit non-canonical symplectic algorithms for charged particle dynamics. *arXiv preprint*, arXiv:1509.07794. Archivo: `he-2015-volume-preserving-charged-particles.pdf`.
+10. Hernando, A., y Oliviero, A. (2020). Effects of Moderate Static Magnetic Field on Neural Systems Is a Non-invasive Mechanical Stimulation of the Brain Possible Theoretically? *Frontiers in Neuroscience*, 14, 419. DOI: `10.3389/fnins.2020.00419`. Archivo: `hernando-2020-smf-diamagnetic-anisotropy-membranes.pdf`.
+11. Hernández Velázquez, J. D., Nussinov, Z., y Gama Goicochea, A. (2023). Self-Diffusion and Structure of a Quasi Two-Dimensional, Classical Coulomb Gas Under Increasing Magnetic Field and Temperature. *arXiv preprint*, arXiv:2312.09318. Archivo: `bohr-van-leeuwen-2d-coulomb-magnetic-md-2023.pdf`.
+12. Hino, K., Frantzov, D. S., Kurashige, Y., y Antill, L. M. (2025). Introduction to modelling radical pair quantum spin dynamics with tensor networks. *arXiv preprint*, arXiv:2509.22104. Archivo: `molspin-radical-pair-spin-dynamics-2025.pdf`.
+13. Meister, M. (2016). Physical limits to magnetogenetics. *eLife*, 5, e17210. arXiv:1604.01359. Archivo: `meister-2016-physical-limits-magnetogenetics.pdf`.
+14. Nieto-Giraldo, D. F., Rodas Rodríguez, J. M., y Torres-Osorio, J. I. Incorporation of the magnetic field in GROMACS: validation and applications in biological systems. Universidad de Caldas. Archivo: `nieto.pdf`.
+15. Nieves, P., Tranchida, J., Arapan, S., y Legut, D. (2021). Spin-lattice model for cubic crystals. *arXiv preprint*, arXiv:2012.05076. Archivo: `lammps-spin-lattice-md-2021.pdf`.
+16. Peters, L. D. M., Tellgren, E. I., y Helgaker, T. (2023). Propagators for molecular dynamics in a magnetic field. *arXiv preprint*, arXiv:2306.08332. Archivo: `peters-2023-propagators-md-magnetic-field.pdf`.
+17. Vuijk, H. D., Brader, J. M., y Sharma, A. (2019). Anomalous fluxes in overdamped Brownian dynamics with Lorentz force. *arXiv preprint*, arXiv:1812.01298. Archivo: `vuijk-2019-brownian-lorentz-anomalous-fluxes.pdf`.
+18. Wang, B. (2018). Exponential energy-preserving methods for charged-particle dynamics in a strong and constant magnetic field. *arXiv preprint*, arXiv:1812.11038. Archivo: `wang-2018-exponential-energy-preserving-magnetic.pdf`.
+19. Weeber, R., Nestler, F., Weik, F., Pippig, M., Potts, D., y Holm, C. (2018). Accelerating the calculation of dipolar interactions in particle based simulations with open boundary conditions by means of the P2NFFT method. *arXiv preprint*, arXiv:1808.10341. Archivo: `espresso-dipolar-magnetic-md-2018.pdf`.
+20. Worcester, D. L. (1978). Structural origins of diamagnetic anisotropy in proteins. *Proceedings of the National Academy of Sciences of the United States of America*, 75(11), 5475–5477. Archivo: `worcester-1978-structural-origins-of-diamagnetic-anisotropy-in-proteins.pdf`.
+21. Zablotskii, V., Polyakova, T., Lunov, O., y Dejneka, A. (2016). How a High-Gradient Magnetic Field Could Affect Cell Life. *Scientific Reports*, 6, 37407. DOI: `10.1038/srep37407`. Archivo: `zablotskii-2016-high-gradient-magnetic-field-cell-life.pdf`.
+
