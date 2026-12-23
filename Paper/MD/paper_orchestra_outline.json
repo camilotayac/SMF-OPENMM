@@ -1,0 +1,149 @@
+{
+  "plotting_plan": [
+    {
+      "figure_id": "fig_smf_openmm_architecture",
+      "title": "Unified Architecture of SMF-OPENMM Coupling Boris-BAOAB Lorentz Integration and Differentiable Diamagnetic Potentials",
+      "plot_type": "diagram",
+      "data_source": "idea.md",
+      "objective": "Schematic diagram showing how velocity-dependent Lorentz forces (CustomIntegrator Boris-BAOAB on ions and water) couple with position-dependent diamagnetic anisotropy potentials (CustomCompoundBondForce/TorchForce on proteins and lipid bilayers) and optional magnetic gradient/Faraday forces inside OpenMM 8.",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "figure_id": "fig_cyclotron_validation_energy_conservation",
+      "title": "Free-Ion Cyclotron Trajectories and Kinetic Energy Conservation: Boris-BAOAB vs Spreiter-Walter",
+      "plot_type": "plot",
+      "data_source": "experimental_log.md",
+      "objective": "Multi-panel line and scatter plot comparing Na+ and Cl- Larmor radius, rotation period, and relative kinetic energy drift across B = 1 T to 1 MT, demonstrating stability where Spreiter-Walter diverges.",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "figure_id": "fig_bohr_van_leeuwen_and_water_diffusion",
+      "title": "Bohr-van Leeuwen Structural Invariance and Anisotropic Diffusion in Aqueous Electrolytes",
+      "plot_type": "plot",
+      "data_source": "experimental_log.md",
+      "objective": "Two-panel plot showing (a) radial distribution functions g(r) of water/ions remaining invariant under pure static Lorentz force in NVT equilibrium and (b) parallel vs perpendicular self-diffusion coefficients (D_parallel, D_perp) vs B.",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "figure_id": "fig_diamagnetic_alignment_membrane_protein",
+      "title": "Diamagnetic Orientation Distribution of Alpha-Helices and Lipid Bilayers Under Static Magnetic Fields",
+      "plot_type": "plot",
+      "data_source": "experimental_log.md",
+      "objective": "Orientation angle distribution P(theta) and order parameter S_CD / tilt angle comparing Boltzmann analytical predictions against SMF-OPENMM simulations for membrane protein helices (Delta chi > 0) and phospholipid acyl chains (Delta chi < 0).",
+      "aspect_ratio": "4:3"
+    }
+  ],
+  "intro_related_work_plan": {
+    "introduction_strategy": {
+      "hook_hypothesis": "Static and gradient magnetic fields modulate biological processes across membrane proteins, lipid bilayers, and ionic transport, yet classical biomolecular MD packages lack a unified, GPU-accelerated physical framework.",
+      "problem_gap_hypothesis": "Existing MD implementations either include only the classical Lorentz force using non-exact integrators (which become unstable at high B and cannot capture equilibrium diamagnetic alignment due to the Bohr-van Leeuwen theorem) or compute static protein diamagnetic anisotropy tensors offline without coupling them dynamically into MD trajectories.",
+      "search_directions": [
+        "Foundational papers on structural origins of diamagnetic anisotropy in proteins and lipid bilayers (Worcester 1978, Babaei et al. 2017)",
+        "Quantitative physical bounds on magnetic forces and torques in biological systems (Meister 2016, Zablotskii et al. 2016, Hernando and Oliviero 2020)",
+        "Reviews and theoretical proofs on the Bohr-van Leeuwen theorem in classical magnetized electrolytes (Hernandez Velazquez et al. 2023)"
+      ]
+    },
+    "related_work_strategy": {
+      "overview": "Compare three methodological clusters preceding SMF-OPENMM: velocity-dependent Lorentz MD integrators, static diamagnetic anisotropy calculators, and inhomogeneous/time-varying magnetic field models.",
+      "subsections": [
+        {
+          "subsection_title": "2.1 Lorentz-Force Integrators in Classical and Ab Initio MD",
+          "methodology_cluster": "Velocity-Verlet Extensions, Boris Pushers, and Magnus Propagators",
+          "sota_investigation_mission": "Compare Spreiter-Walter (1999) as implemented in GROMACS by Nieto-Giraldo et al., Boris integrators (Geiser and Riedel 2014), Magnetic Velocity Verlet (Chambliss and Franklin 2020), and Exponential/Magnus propagators (Peters et al. 2023).",
+          "limitation_hypothesis": "Taylor-truncated Velocity-Verlet extensions lose kinetic energy conservation at large omega_c * dt and omit diamagnetic potentials required to drive structural alignment in equilibrium.",
+          "limitation_search_queries": [
+            "Spreiter Walter energy drift high magnetic field molecular dynamics",
+            "Boris Langevin BAOAB splitting integrator charged particles"
+          ],
+          "bridge_to_our_method": "SMF-OPENMM implements an exact-rotation Boris-BAOAB CustomIntegrator natively on GPU in OpenMM 8, ensuring unconditional kinetic-energy preservation of the magnetic step."
+        },
+        {
+          "subsection_title": "2.2 Diamagnetic Anisotropy and Magnetic Gradient Forces in Biomembranes",
+          "methodology_cluster": "Subunit Tensor Summation and Continuum Magnetomechanics",
+          "sota_investigation_mission": "Contrast offline subunit tensor summation (Worcester 1978; Babaei et al. 2017) and continuum gradient-force models (Zablotskii et al. 2016; Hernando and Oliviero 2020) against coupled atomistic/coarse-grained MD.",
+          "limitation_hypothesis": "Offline tensor calculators evaluate static PDB snapshots and do not feed diamagnetic torques or Kelvin gradient forces back into molecular dynamics trajectories.",
+          "limitation_search_queries": [
+            "diamagnetic anisotropy torque molecular dynamics lipid bilayer protein",
+            "Kelvin magnetic gradient force membrane tension ion channel"
+          ],
+          "bridge_to_our_method": "SMF-OPENMM embeds differentiable diamagnetic anisotropy potentials (CustomCompoundBondForce / TorchForce) and Kelvin gradient potentials (CustomExternalForce) directly into OpenMM 8 alongside Lorentz dynamics."
+        }
+      ]
+    }
+  },
+  "section_plan": [
+    {
+      "section_title": "Abstract",
+      "subsections": [
+        {
+          "subsection_title": "Abstract Content",
+          "content_bullets": [
+            "State the gap between Lorentz-only MD codes and static diamagnetic anisotropy calculators.",
+            "Introduce SMF-OPENMM: unified OpenMM 8 framework coupling Boris-BAOAB Lorentz integration, differentiable subunit diamagnetic anisotropy potentials, and optional Kelvin gradient / Faraday forces.",
+            "Summarize planned validation benchmarks: [COMPLETAR: resultados cuantitativos de validacion en ion libre, agua, bicapa y proteina de membrana]."
+          ],
+          "citation_hints": []
+        }
+      ]
+    },
+    {
+      "section_title": "3. Theoretical Framework and Methodology",
+      "subsections": [
+        {
+          "subsection_title": "3.1 Governing Physical Laws and Unit Conversions",
+          "content_bullets": [
+            "Formalize Lorentz force, Bohr-van Leeuwen constraint, diamagnetic anisotropy tensor energy and torque, Kelvin gradient force, Zeeman interaction, and Faraday induction.",
+            "Derive exact OpenMM unit conversions for cyclotron frequency (9.648533212e-5 ps^-1 u e^-1 T^-1) and molar diamagnetic energy (-5.0e-3 kJ/mol per cgs cm^3/mol T^2)."
+          ],
+          "citation_hints": [
+            "Babaei et al. (Computing the Diamagnetic Susceptibility and Diamagnetic Anisotropy of Membrane Proteins from Structural Subunits)",
+            "Worcester (Structural origins of diamagnetic anisotropy in proteins)",
+            "Zablotskii et al. (How a High-Gradient Magnetic Field Could Affect Cell Life)",
+            "Meister (Physical limits to magnetogenetics)",
+            "Hernando and Oliviero (Effects of Moderate Static Magnetic Field on Neural Systems Is a Non-invasive Mechanical Stimulation of the Brain Possible Theoretically?)",
+            "Hernandez Velazquez et al. (Self-Diffusion and Structure of a Quasi Two-Dimensional, Classical Coulomb Gas Under Increasing Magnetic Field and Temperature)"
+          ]
+        },
+        {
+          "subsection_title": "3.2 OpenMM 8 Numerical Architecture (Boris-BAOAB and Differentiable Diamagnetic Forces)",
+          "content_bullets": [
+            "Specify the Boris-BAOAB CustomIntegrator for velocity-dependent Lorentz forces on GPU.",
+            "Specify CustomCompoundBondForce and OpenMM-Torch TorchForce implementations for peptide bonds, aromatic rings, alpha-helices, and lipid acyl chains.",
+            "Specify CustomExternalForce for inhomogeneous Kelvin magnetic gradients and time-dependent Faraday fields."
+          ],
+          "citation_hints": [
+            "Eastman et al. (OpenMM 8: Molecular Dynamics Simulation with Machine Learning Potentials)",
+            "Geiser and Riedel (Comparison of Integrators for Electromagnetic Particle in Cell Methods: Algorithms and Applications)",
+            "Chambliss and Franklin (A Magnetic Velocity Verlet Method)",
+            "Peters et al. (Propagators for molecular dynamics in a magnetic field)",
+            "Nieto-Giraldo et al. (Incorporation of the magnetic field in GROMACS: validation and applications in biological systems)"
+          ]
+        }
+      ]
+    },
+    {
+      "section_title": "4. Validation Benchmarks and Results",
+      "subsections": [
+        {
+          "subsection_title": "4.1 Single-Ion Cyclotron Dynamics and Aqueous Electrolyte Benchmark",
+          "content_bullets": [
+            "[COMPLETAR: Simulaciones NVE de Na+ y Cl- comparando Boris-BAOAB vs Spreiter-Walter de 1 T a 1 MT]",
+            "[COMPLETAR: Verificacion de Bohr-van Leeuwen en g(r) y calculo de D_parallel vs D_perp en caja de agua e iones]"
+          ],
+          "citation_hints": [
+            "Nieto-Giraldo et al. (Incorporation of the magnetic field in GROMACS: validation and applications in biological systems)"
+          ]
+        },
+        {
+          "subsection_title": "4.2 Diamagnetic Alignment of Lipid Bilayers and Membrane Proteins",
+          "content_bullets": [
+            "[COMPLETAR: Simulaciones NVT/NPAT de bicapa fosfolipidica y proteina de membrana evaluando P(theta), S_CD y RMSD]"
+          ],
+          "citation_hints": [
+            "Babaei et al. (Computing the Diamagnetic Susceptibility and Diamagnetic Anisotropy of Membrane Proteins from Structural Subunits)"
+          ]
+        }
+      ]
+    }
+  ]
+}
