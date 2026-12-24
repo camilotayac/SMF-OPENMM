@@ -166,10 +166,44 @@ def compute_babaei_susceptibility_tensor(
         k_inplane = chi_mean - (dchi / 3.0)
         chi_total += k_inplane * eye3 + dchi * np.outer(n, n)
 
-    eigvals = np.sort(np.linalg.eigvalsh(chi_total))
+    eigvals, eigvecs = np.linalg.eigh(chi_total)
     return {
         "tensor": chi_total,
         "eigenvalues": eigvals,
+        "eigenvectors": eigvecs,
         "mean_susceptibility": float(np.trace(chi_total) / 3.0),
         "anisotropy": float(eigvals[-1] - eigvals[0]),
+        "axial_anisotropy": float(eigvals[-1] - 0.5 * (eigvals[0] + eigvals[1])),
     }
+
+
+def create_cooperative_domain_diamagnetic_force(
+    group_neg_indices: list[int],
+    group_pos_indices: list[int],
+    dchi_eff_ucgs: float,
+    B_tesla: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    force_group: int = 3,
+) -> mm.CustomCentroidBondForce:
+    """
+    Creates a 2-centroid CustomCentroidBondForce transmitting cooperative whole-domain
+    diamagnetic torque along the domain axis connecting mass-weighted backbone centroids
+    (group_neg_indices -> group_pos_indices), preserving internal sidechain torsion barriers
+    and guaranteeing identically zero net translational force (sum_i F_i == 0).
+    """
+    expr = (
+        "-dia_conv * dchi_coop * ((ux*Bx_dia + uy*By_dia + uz*Bz_dia)^2) / u2;"
+        "u2 = ux^2 + uy^2 + uz^2 + 1.0e-18;"
+        "ux = x2 - x1; uy = y2 - y1; uz = z2 - z1"
+    )
+    force = mm.CustomCentroidBondForce(2, expr)
+    force.addGlobalParameter("dia_conv", DIA_CONV)
+    force.addGlobalParameter("Bx_dia", float(B_tesla[0]))
+    force.addGlobalParameter("By_dia", float(B_tesla[1]))
+    force.addGlobalParameter("Bz_dia", float(B_tesla[2]))
+    force.addPerBondParameter("dchi_coop")
+    g1 = force.addGroup([int(i) for i in group_neg_indices])
+    g2 = force.addGroup([int(i) for i in group_pos_indices])
+    force.addBond([g1, g2], [float(dchi_eff_ucgs)])
+    force.setForceGroup(int(force_group))
+    return force
+

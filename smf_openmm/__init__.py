@@ -27,6 +27,7 @@ from .diamagnetism import (
     add_protein_diamagnetic_force,
     compute_babaei_susceptibility_tensor,
     create_axial_diamagnetic_force,
+    create_cooperative_domain_diamagnetic_force,
     create_planar_diamagnetic_force,
 )
 from .external_fields import (
@@ -53,6 +54,7 @@ __all__ = [
     "create_spreiter_walter_integrator",
     "create_planar_diamagnetic_force",
     "create_axial_diamagnetic_force",
+    "create_cooperative_domain_diamagnetic_force",
     "add_protein_diamagnetic_force",
     "compute_babaei_susceptibility_tensor",
     "create_uniform_electric_force",

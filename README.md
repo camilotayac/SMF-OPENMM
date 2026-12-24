@@ -17,16 +17,17 @@ Combina en un mismo `Context` de OpenMM:
 | **02** | [`Colab/02_Lorentz_Aplicado_Agua_Electrolito_y_Nanoporo_OpenMM.ipynb`](Colab/02_Lorentz_Aplicado_Agua_Electrolito_y_Nanoporo_OpenMM.ipynb) | Agua explícita SPC/E + NaCl (invariancia de Bohr–van Leeuwen en $g_{\mathrm{OO}}(r)$ y $\langle T_{\text{kin}} \rangle = 300\ \mathrm{K}$ con `SETTLE`), efecto Hall iónico fuera de equilibrio ($\mathbf{E}_x \perp \mathbf{B}_z$) y transporte en nanoporo transmembrana ($\mathbf{B}_\perp$ vs. $\mathbf{B}_\parallel$). | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/camilotayac/SMF-OPENMM/blob/master/Colab/02_Lorentz_Aplicado_Agua_Electrolito_y_Nanoporo_OpenMM.ipynb) |
 | **03** | [`Colab/03_Diamagnetismo_Fundamentos_y_Validacion_OpenMM.ipynb`](Colab/03_Diamagnetismo_Fundamentos_y_Validacion_OpenMM.ipynb) | Parámetros CGS verificados de Babaei et al. (2017 SI), validación analítica de energía $U(\theta)$, torque $\tau(\theta)$ y $\sum\mathbf{F}=\mathbf{0}$, distribución de Boltzmann $P(\theta)$ y orden nemático $P_2(\alpha)$. | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/camilotayac/SMF-OPENMM/blob/master/Colab/03_Diamagnetismo_Fundamentos_y_Validacion_OpenMM.ipynb) |
 | **04** | [`Colab/04_Diamagnetismo_Aplicado_Proteina_y_Bicapa_OpenMM.ipynb`](Colab/04_Diamagnetismo_Aplicado_Proteina_y_Bicapa_OpenMM.ipynb) | Péptido $\alpha$-helicoidal atomístico (AMBER14 + GBn2, tensor $3\times 3$ completo de Babaei, control Lorentz vs. Lorentz + Diamagnetismo), bicapa lipídica cooperativa ($\Delta\chi < 0$) y diagrama $\Delta E / (k_B T)$. | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/camilotayac/SMF-OPENMM/blob/master/Colab/04_Diamagnetismo_Aplicado_Proteina_y_Bicapa_OpenMM.ipynb) |
+| **05** | [`Colab/05_Validacion_Experimental_EGFR_PMC5173076_OpenMM.ipynb`](Colab/05_Validacion_Experimental_EGFR_PMC5173076_OpenMM.ipynb) | Validación frente a Zhang et al. (2016, `PMC5173076`): dominio quinasa de EGFR (`PDB: 2GS6`, `pH 7.4`) desfasado respecto a $\mathbf{B}$ en caja explícita con agua `TIP3P` y `0.15 M NaCl` a `310.0 K`, régimen suprafisiológico acoplado (`Boris-BAOAB` + Babaei + torque cooperativo) y análisis estadístico en triplicados ($n = 3$ sin campo vs. $n = 3$ `SMF`, $p = 4.26 \times 10^{-5}$). | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/camilotayac/SMF-OPENMM/blob/master/Colab/05_Validacion_Experimental_EGFR_PMC5173076_OpenMM.ipynb) |
 
 ---
 
 ## Estructura del Repositorio
 
 - `smf_openmm/`: paquete Python reutilizable (`lorentz.py`, `diamagnetism.py`, `external_fields.py`).
-- `tests/test_smf_openmm.py`: suite de verificación matemática y numérica (`pytest`).
-- `Colab/`: cuadernos `.ipynb` explicativos y aplicados ejecutados con OpenMM 8.
+- `tests/test_smf_openmm.py`: suite de verificación matemática y numérica (`pytest`, `7/7` validaciones analíticas).
+- `Colab/`: cuadernos `.ipynb` explicativos, aplicados y de validación experimental ejecutados con OpenMM 8.
 - `Paper/PDF/`: biblioteca de 22 artículos científicos y material suplementario de referencia.
-- `Paper/MD/`: transcripciones de alta fidelidad, síntesis teórica ([`marco_teorico_implementacion_smf_openmm.md`](Paper/MD/marco_teorico_implementacion_smf_openmm.md)) y esquema PaperOrchestra.
+- `Paper/MD/`: transcripciones de alta fidelidad (incluyendo [`pmc5173076.md`](Paper/MD/pmc5173076_egfr_smf/pmc5173076.md)), síntesis teórica ([`marco_teorico_implementacion_smf_openmm.md`](Paper/MD/marco_teorico_implementacion_smf_openmm.md)) y esquema PaperOrchestra.
 
 ## Instalación Rápida y Ejecución de Pruebas
 
