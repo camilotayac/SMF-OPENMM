@@ -1,0 +1,89 @@
+{
+  "metadata": {
+    "source": "Babaei et al. (2017), J. Chem. Theory Comput. 13, 2945-2953, Supporting Information Table S1 (ct6b01251_si_001.pdf, pp. 3-5)",
+    "units": "10^-6 cm^3/mol (micro-CGS)",
+    "energy_conversion_kJ_per_mol_per_uCGS_T2": 5.0e-9,
+    "sign_convention": "For planar groups dchi = K_perp - K_inplane (< 0, plane aligns parallel to B). For axial groups dchi = K_axial - K_perp (< 0, axis aligns perpendicular to B)."
+  },
+  "subunits": {
+    "peptide_bond": {
+      "dchi": -5.36,
+      "chi_mean": -40.30,
+      "geometry": "planar",
+      "category": "protein_backbone"
+    },
+    "indole_TRP": {
+      "dchi": -86.08,
+      "chi_mean": -85.00,
+      "geometry": "planar",
+      "category": "protein_aromatic"
+    },
+    "benzene_PHE": {
+      "dchi": -63.40,
+      "chi_mean": -55.30,
+      "geometry": "planar",
+      "category": "protein_aromatic"
+    },
+    "phenol_TYR": {
+      "dchi": -63.40,
+      "chi_mean": -60.90,
+      "geometry": "planar",
+      "category": "protein_aromatic"
+    },
+    "imidazole_HIS": {
+      "dchi": -24.41,
+      "chi_mean": -43.05,
+      "geometry": "planar",
+      "category": "protein_aromatic"
+    },
+    "acid_ASP_GLU": {
+      "dchi": -9.43,
+      "chi_mean": -19.20,
+      "geometry": "planar",
+      "category": "protein_polar"
+    },
+    "amide_ASN_GLN": {
+      "dchi": -9.00,
+      "chi_mean": -22.97,
+      "geometry": "planar",
+      "category": "protein_polar"
+    },
+    "alkane_CH2": {
+      "dchi": -1.63,
+      "chi_mean": -11.64,
+      "geometry": "axial",
+      "category": "lipid_acyl"
+    }
+  },
+  "protein_backbone": {
+    "subunit": "peptide_bond",
+    "current_atoms": ["C", "O"],
+    "next_atoms": ["N"]
+  },
+  "protein_sidechains": {
+    "PHE": {"subunit": "benzene_PHE",   "atoms": ["CG", "CE1", "CE2"]},
+    "TYR": {"subunit": "phenol_TYR",    "atoms": ["CG", "CE1", "CE2"]},
+    "TRP": {"subunit": "indole_TRP",    "atoms": ["CD2", "CZ2", "CH2"]},
+    "HIS": {"subunit": "imidazole_HIS", "atoms": ["CG", "ND1", "CE1"]},
+    "HID": {"subunit": "imidazole_HIS", "atoms": ["CG", "ND1", "CE1"]},
+    "HIE": {"subunit": "imidazole_HIS", "atoms": ["CG", "ND1", "CE1"]},
+    "HIP": {"subunit": "imidazole_HIS", "atoms": ["CG", "ND1", "CE1"]},
+    "ASP": {"subunit": "acid_ASP_GLU",  "atoms": ["CG", "OD1", "OD2"]},
+    "ASH": {"subunit": "acid_ASP_GLU",  "atoms": ["CG", "OD1", "OD2"]},
+    "GLU": {"subunit": "acid_ASP_GLU",  "atoms": ["CD", "OE1", "OE2"]},
+    "GLH": {"subunit": "acid_ASP_GLU",  "atoms": ["CD", "OE1", "OE2"]},
+    "ASN": {"subunit": "amide_ASN_GLN", "atoms": ["CG", "OD1", "ND2"]},
+    "GLN": {"subunit": "amide_ASN_GLN", "atoms": ["CD", "OE1", "NE2"]}
+  },
+  "lipid_resnames": [
+    "POPC", "DPPC", "DMPC", "DOPC", "DLPC", "DSPC",
+    "POPE", "DPPE", "DMPE", "DOPE",
+    "POPS", "DPPS", "DMPS", "DOPS",
+    "POPG", "DPPG", "DMPG", "DOPG",
+    "PA", "PC", "PE", "OL", "MY", "ST"
+  ],
+  "solvent_ignore": [
+    "HOH", "WAT", "TIP3", "TIP4", "OPC", "SPC", "SPCE", "SOL",
+    "NA", "CL", "K", "MG", "CA", "ZN", "LI", "CS"
+  ]
+}

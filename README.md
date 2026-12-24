@@ -23,8 +23,8 @@ Combina en un mismo `Context` de OpenMM:
 
 ## Estructura del Repositorio
 
-- `smf_openmm/`: paquete Python reutilizable (`lorentz.py`, `diamagnetism.py`, `external_fields.py`).
-- `tests/test_smf_openmm.py`: suite de verificación matemática y numérica (`pytest`, `7/7` validaciones analíticas).
+- `smf_openmm/`: paquete Python reutilizable (`lorentz.py`, `diamagnetism.py`, `mapping.py`, `external_fields.py`, `data/babaei_table_s1.json`).
+- `tests/test_smf_openmm.py`: suite de verificación matemática y numérica (`pytest`, `8/8` validaciones analíticas).
 - `Colab/`: cuadernos `.ipynb` explicativos, aplicados y de validación experimental ejecutados con OpenMM 8.
 - `Paper/PDF/`: biblioteca de 22 artículos científicos y material suplementario de referencia.
 - `Paper/MD/`: transcripciones de alta fidelidad (incluyendo [`pmc5173076.md`](Paper/MD/pmc5173076_egfr_smf/pmc5173076.md)), síntesis teórica ([`marco_teorico_implementacion_smf_openmm.md`](Paper/MD/marco_teorico_implementacion_smf_openmm.md)) y esquema PaperOrchestra.

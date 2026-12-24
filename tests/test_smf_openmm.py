@@ -254,3 +254,108 @@ def test_cooperative_domain_centroid_diamagnetic_force_exact_torque():
     assert math.isclose(u_sim, u_ex, rel_tol=1e-11)
     assert math.isclose(tau_y, tau_ex, rel_tol=1e-11)
 
+
+def test_pre_md_protein_and_lipid_mapping_json_roundtrip(tmp_path):
+    """Verifies JSON Table S1 loading, multi-subunit protein+lipid mapping, JSON round-trip, forces, and tensor."""
+    from smf_openmm import (
+        add_diamagnetic_forces_from_map,
+        compute_babaei_susceptibility_tensor_from_map,
+        load_babaei_table_s1,
+        load_diamagnetic_map_json,
+        map_diamagnetic_subunits,
+        save_diamagnetic_map_json,
+    )
+
+    table = load_babaei_table_s1()
+    assert math.isclose(table["subunits"]["indole_TRP"]["dchi"], -86.08, rel_tol=1e-12)
+    assert math.isclose(table["subunits"]["acid_ASP_GLU"]["dchi"], -9.43, rel_tol=1e-12)
+    assert math.isclose(table["subunits"]["alkane_CH2"]["dchi"], -1.63, rel_tol=1e-12)
+
+    top = app.Topology()
+    c_prot = top.addChain("A")
+    # Residue 1: TYR (peptide_bond + phenol_TYR)
+    r_tyr = top.addResidue("TYR", c_prot, id="1")
+    a_c1 = top.addAtom("C", app.element.carbon, r_tyr)
+    a_o1 = top.addAtom("O", app.element.oxygen, r_tyr)
+    a_cg = top.addAtom("CG", app.element.carbon, r_tyr)
+    a_ce1 = top.addAtom("CE1", app.element.carbon, r_tyr)
+    a_ce2 = top.addAtom("CE2", app.element.carbon, r_tyr)
+    # Residue 2: ASP (peptide_bond to GLN + acid_ASP_GLU)
+    r_asp = top.addResidue("ASP", c_prot, id="2")
+    a_n2 = top.addAtom("N", app.element.nitrogen, r_asp)
+    a_c2 = top.addAtom("C", app.element.carbon, r_asp)
+    a_o2 = top.addAtom("O", app.element.oxygen, r_asp)
+    a_acg = top.addAtom("CG", app.element.carbon, r_asp)
+    a_od1 = top.addAtom("OD1", app.element.oxygen, r_asp)
+    a_od2 = top.addAtom("OD2", app.element.oxygen, r_asp)
+    # Residue 3: GLN (amide_ASN_GLN)
+    r_gln = top.addResidue("GLN", c_prot, id="3")
+    top.addAtom("N", app.element.nitrogen, r_gln)
+    top.addAtom("CD", app.element.carbon, r_gln)
+    top.addAtom("OE1", app.element.oxygen, r_gln)
+    top.addAtom("NE2", app.element.nitrogen, r_gln)
+
+    # Synthetic lipid POPC in chain L: headgroup O21-C21(=O)-C22-C23-C24-C25
+    # Only C21 is bonded to O21 -> (C22,C23), (C23,C24), (C24,C25) = 3 aliphatic alkane_CH2 bonds!
+    c_lip = top.addChain("L")
+    r_popc = top.addResidue("POPC", c_lip, id="10")
+    o_est = top.addAtom("O21", app.element.oxygen, r_popc)
+    c_carb = top.addAtom("C21", app.element.carbon, r_popc)
+    c_a = top.addAtom("C22", app.element.carbon, r_popc)
+    c_b = top.addAtom("C23", app.element.carbon, r_popc)
+    c_c = top.addAtom("C24", app.element.carbon, r_popc)
+    c_d = top.addAtom("C25", app.element.carbon, r_popc)
+    top.addBond(o_est, c_carb)
+    top.addBond(c_carb, c_a)
+    top.addBond(c_a, c_b)
+    top.addBond(c_b, c_c)
+    top.addBond(c_c, c_d)
+
+    # Solvent (must be ignored)
+    c_sol = top.addChain("W")
+    r_wat = top.addResidue("HOH", c_sol, id="100")
+    top.addAtom("O", app.element.oxygen, r_wat)
+
+    smap = map_diamagnetic_subunits(top, include_aromatics=True, include_sidechain_polar=True, include_lipids=True)
+    counts = smap["summary"]["counts_by_subunit"]
+    assert counts == {
+        "peptide_bond": 2,
+        "phenol_TYR": 1,
+        "acid_ASP_GLU": 1,
+        "amide_ASN_GLN": 1,
+        "alkane_CH2": 3,
+    }
+    assert len(smap["residues"]["chain_A:TYR:1"]) == 2
+    assert len(smap["residues"]["chain_L:POPC:10"]) == 3
+
+    json_file = tmp_path / "egfr_lip_map.json"
+    save_diamagnetic_map_json(smap, json_file)
+    reloaded = load_diamagnetic_map_json(json_file)
+    assert reloaded["summary"] == smap["summary"]
+
+    # Build OpenMM System & forces directly from reloaded JSON map
+    sys_test = mm.System()
+    for _ in range(top.getNumAtoms()):
+        sys_test.addParticle(12.0)
+    built = add_diamagnetic_forces_from_map(sys_test, reloaded, B_tesla=(0.0, 0.0, 100.0))
+    assert built["n_planar"] == 5
+    assert built["n_axial"] == 3
+    assert built["planar_force"] is not None
+    assert built["axial_force"] is not None
+
+    # Simple non-degenerate positions & verify zero net force and valid 3x3 susceptibility tensor
+    rng = np.random.default_rng(42)
+    pos = rng.normal(0.0, 0.5, size=(top.getNumAtoms(), 3))
+    ctx = mm.Context(sys_test, mm.VerletIntegrator(0.001), mm.Platform.getPlatformByName("CPU"))
+    ctx.setPositions(pos)
+    forces = ctx.getState(getForces=True).getForces(asNumpy=True).value_in_unit(
+        unit.kilojoules_per_mole / unit.nanometer
+    )
+    assert np.linalg.norm(forces.sum(axis=0)) < 1e-10
+
+    tensor_info = compute_babaei_susceptibility_tensor_from_map(pos, reloaded)
+    assert tensor_info["tensor"].shape == (3, 3)
+    assert tensor_info["anisotropy"] > 0.0
+    assert np.allclose(tensor_info["tensor"], tensor_info["tensor"].T)
+
+
