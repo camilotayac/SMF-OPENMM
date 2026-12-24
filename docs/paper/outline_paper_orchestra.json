@@ -1,0 +1,24 @@
+{
+  "title": "SMF-OPENMM: Un marco modular, simpléctico y acelerado en GPU para simular campos magnéticos estáticos e inhomogéneos en dinámica molecular biomolecular con OpenMM 8",
+  "pipeline": "paper-orchestra (agent-executed, Typst output)",
+  "language": "es",
+  "style_preferences": "preferencias-redaccion-camilo (booktabs B/W tables, pure black text #000000, decimal point '.', space thousands, no em-dashes)",
+  "section_plan": [
+    {"section": "Resumen", "goal": "Contexto, arquitectura unificada, validaciones analíticas/numéricas y validación experimental EGFR-KD (2GS6, PMC5173076)."},
+    {"section": "1. Introducción", "goal": "4 párrafos concisos: Generalidades -> Antecedentes -> Problemática -> Pregunta de investigación (sin cursiva)."},
+    {"section": "2. Marco Teórico y Metodología", "subsections": ["2.1 Fuerza de Lorentz e integrador Boris-BAOAB con restricciones holonómicas", "2.2 Anisotropía diamagnética diferenciable y mapeo pre-MD de proteínas y lípidos", "2.3 Gradiente magnético de Kelvin y compatibilidad con campos externos", "2.4 Protocolo de validación computacional y experimental (EGFR-KD, 2GS6)"]},
+    {"section": "3. Resultados", "subsections": ["3.1 Verificación numérica de propagadores y difusión anisotrópica", "3.2 Electrolito acuoso explícito, efecto Hall iónico y nanoporo", "3.3 Exactitud analítica de la anisotropía diamagnética y mapeo pre-MD", "3.4 Validación frente a Zhang et al. (2016): EGFR-KD solvatado en triplicados"]},
+    {"section": "4. Discusión", "goal": "Ventajas frente a parches en código fuente, preservación del plegamiento, escalamiento cooperativo, limitaciones de escala temporal y trabajo futuro."},
+    {"section": "5. Conclusiones", "goal": "Síntesis rigurosa de hallazgos verificados."},
+    {"section": "Referencias", "goal": "Bibliografía verificada desde refs.bib (solo DOIs/fuentes reales de Paper/PDF y Paper/MD)."}
+  ],
+  "figures": [
+    "../figures/fig_nb01_1.png",
+    "../figures/fig_nb01_2.png",
+    "../figures/fig_nb02_1.png",
+    "../figures/fig_nb03_2.png",
+    "../figures/fig_nb04_1.png",
+    "../figures/fig_nb05_1.png"
+  ],
+  "verified_tests": "8/8 pytest passed (tests/test_smf_openmm.py)"
+}
