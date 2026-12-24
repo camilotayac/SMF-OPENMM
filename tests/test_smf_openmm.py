@@ -218,3 +218,39 @@ def test_coupled_integrator_and_external_forces_no_name_collision():
     integ.step(50)
     st = ctx.getState(getPositions=True, getEnergy=True)
     assert not np.isnan(st.getPositions(asNumpy=True).value_in_unit(unit.nanometer)).any()
+
+
+def test_cooperative_domain_centroid_diamagnetic_force_exact_torque():
+    """Verifies zero net force and exact analytical torque on mass-weighted domain centroids."""
+    from smf_openmm import create_cooperative_domain_diamagnetic_force
+
+    bz = 2500.0
+    dchi_coop = 170.0 * 1000.0
+    sys_c = mm.System()
+    for _ in range(4):
+        sys_c.addParticle(12.011)
+    fc = create_cooperative_domain_diamagnetic_force([0, 1], [2, 3], dchi_coop, B_tesla=(0.0, 0.0, bz))
+    sys_c.addForce(fc)
+    ctx_c = mm.Context(sys_c, mm.VerletIntegrator(0.001), mm.Platform.getPlatformByName("CPU"))
+
+    th = math.radians(55.0)
+    # Group 1 centroid at (0, 0, 0), Group 2 centroid at (2*sin(th), 0, 2*cos(th))
+    pos = [
+        mm.Vec3(-0.1, 0.0, 0.0),
+        mm.Vec3(+0.1, 0.0, 0.0),
+        mm.Vec3(2.0 * math.sin(th) - 0.1, 0.0, 2.0 * math.cos(th)),
+        mm.Vec3(2.0 * math.sin(th) + 0.1, 0.0, 2.0 * math.cos(th)),
+    ]
+    ctx_c.setPositions(pos)
+    st = ctx_c.getState(getEnergy=True, getForces=True)
+    u_sim = st.getPotentialEnergy().value_in_unit(unit.kilojoules_per_mole)
+    f_sim = st.getForces(asNumpy=True).value_in_unit(unit.kilojoules_per_mole / unit.nanometer)
+    assert np.linalg.norm(f_sim.sum(axis=0)) < 1e-11
+    coords = np.array([[p.x, p.y, p.z] for p in pos])
+    tau_y = float(np.sum(np.cross(coords - coords.mean(axis=0), f_sim), axis=0)[1])
+    u_ex = -DIA_CONV * dchi_coop * (bz ** 2) * (math.cos(th) ** 2)
+    # Rotating toward smaller theta in xz plane corresponds to negative y-torque (right-hand rule: z x x = +y increases theta)
+    tau_ex = -DIA_CONV * dchi_coop * (bz ** 2) * math.sin(2.0 * th)
+    assert math.isclose(u_sim, u_ex, rel_tol=1e-11)
+    assert math.isclose(tau_y, tau_ex, rel_tol=1e-11)
+
