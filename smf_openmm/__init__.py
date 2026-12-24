@@ -36,6 +36,15 @@ from .external_fields import (
     create_kelvin_gradient_force,
     create_uniform_electric_force,
 )
+from .mapping import (
+    DEFAULT_TABLE_PATH,
+    add_diamagnetic_forces_from_map,
+    compute_babaei_susceptibility_tensor_from_map,
+    load_babaei_table_s1,
+    load_diamagnetic_map_json,
+    map_diamagnetic_subunits,
+    save_diamagnetic_map_json,
+)
 
 __all__ = [
     "LORENTZ_CONV",
@@ -45,6 +54,7 @@ __all__ = [
     "BABAEI_SUBUNITS_UCGS",
     "AROMATIC_PLANES",
     "PEPTIDE_DCHI_UCGS",
+    "DEFAULT_TABLE_PATH",
     "extract_system_charges",
     "extract_charge_to_mass_factors",
     "remove_cm_motion_remover",
@@ -57,6 +67,12 @@ __all__ = [
     "create_cooperative_domain_diamagnetic_force",
     "add_protein_diamagnetic_force",
     "compute_babaei_susceptibility_tensor",
+    "load_babaei_table_s1",
+    "map_diamagnetic_subunits",
+    "save_diamagnetic_map_json",
+    "load_diamagnetic_map_json",
+    "add_diamagnetic_forces_from_map",
+    "compute_babaei_susceptibility_tensor_from_map",
     "create_uniform_electric_force",
     "create_kelvin_gradient_force",
 ]

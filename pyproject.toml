@@ -21,3 +21,7 @@ dev = [
 
 [tool.setuptools.packages.find]
 include = ["smf_openmm*"]
+
+[tool.setuptools.package-data]
+smf_openmm = ["data/*.json"]
+
