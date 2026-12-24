@@ -1,0 +1,60 @@
+"""
+SMF-OPENMM: Unified GPU-ready magnetic field framework for OpenMM 8.
+
+Modules:
+- lorentz: Symmetric Boris-BAOAB CustomIntegrator with holonomic tangent-space
+  midpoint correction, virtual-site (m=0) safety, and exact degree-of-freedom temperature.
+- diamagnetism: Differentiable CustomCompoundBondForce builders (planar 3-atom and
+  axial 2-atom) and full 3x3 Babaei susceptibility tensor evaluation.
+- external_fields: Kelvin magnetic-gradient force and uniform electric/Faraday forces.
+"""
+
+from .lorentz import (
+    LORENTZ_CONV,
+    compute_kinetic_temperature,
+    count_effective_dofs,
+    create_boris_baoab_integrator,
+    create_spreiter_walter_integrator,
+    extract_charge_to_mass_factors,
+    extract_system_charges,
+    remove_cm_motion_remover,
+)
+from .diamagnetism import (
+    AROMATIC_PLANES,
+    BABAEI_SUBUNITS_UCGS,
+    DIA_CONV,
+    PEPTIDE_DCHI_UCGS,
+    add_protein_diamagnetic_force,
+    compute_babaei_susceptibility_tensor,
+    create_axial_diamagnetic_force,
+    create_planar_diamagnetic_force,
+)
+from .external_fields import (
+    EFIELD_CONV,
+    KELVIN_CONV_CGS,
+    create_kelvin_gradient_force,
+    create_uniform_electric_force,
+)
+
+__all__ = [
+    "LORENTZ_CONV",
+    "DIA_CONV",
+    "EFIELD_CONV",
+    "KELVIN_CONV_CGS",
+    "BABAEI_SUBUNITS_UCGS",
+    "AROMATIC_PLANES",
+    "PEPTIDE_DCHI_UCGS",
+    "extract_system_charges",
+    "extract_charge_to_mass_factors",
+    "remove_cm_motion_remover",
+    "count_effective_dofs",
+    "compute_kinetic_temperature",
+    "create_boris_baoab_integrator",
+    "create_spreiter_walter_integrator",
+    "create_planar_diamagnetic_force",
+    "create_axial_diamagnetic_force",
+    "add_protein_diamagnetic_force",
+    "compute_babaei_susceptibility_tensor",
+    "create_uniform_electric_force",
+    "create_kelvin_gradient_force",
+]
