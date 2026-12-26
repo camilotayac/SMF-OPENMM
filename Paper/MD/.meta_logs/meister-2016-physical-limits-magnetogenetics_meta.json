@@ -1,0 +1,29 @@
+{
+  "pdf": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/PDF/meister-2016-physical-limits-magnetogenetics.pdf",
+  "stem": "meister-2016-physical-limits-magnetogenetics",
+  "output_dir": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/._part_meister-2016-physical-limits-magnetogenetics_2/.tmp_meister-2016-physical-limits-magnetogenetics",
+  "md_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/._part_meister-2016-physical-limits-magnetogenetics_2/meister-2016-physical-limits-magnetogenetics.md",
+  "content_list_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/._part_meister-2016-physical-limits-magnetogenetics_2/.tmp_meister-2016-physical-limits-magnetogenetics/meister-2016-physical-limits-magnetogenetics/auto/meister-2016-physical-limits-magnetogenetics_content_list.json",
+  "elapsed_sec": 125.88,
+  "backend": "pipeline",
+  "parse_method": "auto",
+  "formula": true,
+  "table": true,
+  "language": "en",
+  "converted_at": "2026-12-24T13:18:53.998362",
+  "status": "ok",
+  "density_anomaly_detected": true,
+  "density_anomaly_pages": [
+    3,
+    5
+  ],
+  "integrity_report": {
+    "display_math_blocks": 12,
+    "inline_math_equations": 21,
+    "gfm_tables": 0,
+    "auto_sanitizations": 5,
+    "status": "REPAIRED"
+  },
+  "confidence_report": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/._part_meister-2016-physical-limits-magnetogenetics_2/.tmp_meister-2016-physical-limits-magnetogenetics/meister-2016-physical-limits-magnetogenetics/auto/meister-2016-physical-limits-magnetogenetics_confidence.json",
+  "domain_detected": "math"
+}

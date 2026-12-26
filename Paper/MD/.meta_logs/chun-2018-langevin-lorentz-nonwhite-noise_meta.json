@@ -1,0 +1,28 @@
+{
+  "pdf": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/PDF/chun-2018-langevin-lorentz-nonwhite-noise.pdf",
+  "stem": "chun-2018-langevin-lorentz-nonwhite-noise",
+  "output_dir": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/chun-2018-langevin-lorentz-nonwhite-noise/.tmp_chun-2018-langevin-lorentz-nonwhite-noise",
+  "md_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/chun-2018-langevin-lorentz-nonwhite-noise/chun-2018-langevin-lorentz-nonwhite-noise.md",
+  "content_list_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/chun-2018-langevin-lorentz-nonwhite-noise/.tmp_chun-2018-langevin-lorentz-nonwhite-noise/chun-2018-langevin-lorentz-nonwhite-noise/auto/chun-2018-langevin-lorentz-nonwhite-noise_content_list.json",
+  "elapsed_sec": 235.78,
+  "backend": "pipeline",
+  "parse_method": "auto",
+  "formula": true,
+  "table": true,
+  "language": "en",
+  "converted_at": "2026-12-24T05:19:10.418911",
+  "status": "ok",
+  "density_anomaly_detected": true,
+  "density_anomaly_pages": [
+    3
+  ],
+  "integrity_report": {
+    "display_math_blocks": 29,
+    "inline_math_equations": 144,
+    "gfm_tables": 0,
+    "auto_sanitizations": 4,
+    "status": "REPAIRED"
+  },
+  "confidence_report": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/chun-2018-langevin-lorentz-nonwhite-noise/.tmp_chun-2018-langevin-lorentz-nonwhite-noise/chun-2018-langevin-lorentz-nonwhite-noise/auto/chun-2018-langevin-lorentz-nonwhite-noise_confidence.json",
+  "domain_detected": "math"
+}

@@ -1,0 +1,30 @@
+{
+  "pdf": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/PDF/bohr-van-leeuwen-2d-coulomb-magnetic-md-2023.pdf",
+  "stem": "bohr-van-leeuwen-2d-coulomb-magnetic-md-2023",
+  "output_dir": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/bohr-van-leeuwen-2d-coulomb-magnetic-md-2023/.tmp_bohr-van-leeuwen-2d-coulomb-magnetic-md-2023",
+  "md_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/bohr-van-leeuwen-2d-coulomb-magnetic-md-2023/bohr-van-leeuwen-2d-coulomb-magnetic-md-2023.md",
+  "content_list_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/bohr-van-leeuwen-2d-coulomb-magnetic-md-2023/.tmp_bohr-van-leeuwen-2d-coulomb-magnetic-md-2023/bohr-van-leeuwen-2d-coulomb-magnetic-md-2023/auto/bohr-van-leeuwen-2d-coulomb-magnetic-md-2023_content_list.json",
+  "elapsed_sec": 331.59,
+  "backend": "pipeline",
+  "parse_method": "auto",
+  "formula": true,
+  "table": true,
+  "language": "en",
+  "converted_at": "2026-12-24T05:00:59.624992",
+  "status": "ok",
+  "density_anomaly_detected": true,
+  "density_anomaly_pages": [
+    3,
+    16,
+    27
+  ],
+  "integrity_report": {
+    "display_math_blocks": 16,
+    "inline_math_equations": 237,
+    "gfm_tables": 0,
+    "auto_sanitizations": 16,
+    "status": "REPAIRED"
+  },
+  "confidence_report": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/bohr-van-leeuwen-2d-coulomb-magnetic-md-2023/.tmp_bohr-van-leeuwen-2d-coulomb-magnetic-md-2023/bohr-van-leeuwen-2d-coulomb-magnetic-md-2023/auto/bohr-van-leeuwen-2d-coulomb-magnetic-md-2023_confidence.json",
+  "domain_detected": "physics"
+}

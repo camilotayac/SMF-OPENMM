@@ -1,0 +1,25 @@
+{
+  "pdf": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/PDF/vuijk-2019-lorentz-anisotropic-diffusion.pdf",
+  "stem": "vuijk-2019-lorentz-anisotropic-diffusion",
+  "output_dir": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/vuijk-2019-lorentz-anisotropic-diffusion/.tmp_vuijk-2019-lorentz-anisotropic-diffusion",
+  "md_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/vuijk-2019-lorentz-anisotropic-diffusion/vuijk-2019-lorentz-anisotropic-diffusion.md",
+  "content_list_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/vuijk-2019-lorentz-anisotropic-diffusion/.tmp_vuijk-2019-lorentz-anisotropic-diffusion/vuijk-2019-lorentz-anisotropic-diffusion/auto/vuijk-2019-lorentz-anisotropic-diffusion_content_list.json",
+  "elapsed_sec": 154.31,
+  "backend": "pipeline",
+  "parse_method": "auto",
+  "formula": true,
+  "table": true,
+  "language": "en",
+  "converted_at": "2026-12-24T05:23:44.512105",
+  "status": "ok",
+  "density_anomaly_detected": false,
+  "integrity_report": {
+    "display_math_blocks": 8,
+    "inline_math_equations": 66,
+    "gfm_tables": 0,
+    "auto_sanitizations": 5,
+    "status": "REPAIRED"
+  },
+  "confidence_report": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/vuijk-2019-lorentz-anisotropic-diffusion/.tmp_vuijk-2019-lorentz-anisotropic-diffusion/vuijk-2019-lorentz-anisotropic-diffusion/auto/vuijk-2019-lorentz-anisotropic-diffusion_confidence.json",
+  "domain_detected": "math"
+}

@@ -1,0 +1,31 @@
+{
+  "pdf": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/PDF/lorentz-force-ions-membrane-channels-2020.pdf",
+  "stem": "lorentz-force-ions-membrane-channels-2020",
+  "output_dir": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/lorentz-force-ions-membrane-channels-2020/.tmp_lorentz-force-ions-membrane-channels-2020",
+  "md_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/lorentz-force-ions-membrane-channels-2020/lorentz-force-ions-membrane-channels-2020.md",
+  "content_list_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/lorentz-force-ions-membrane-channels-2020/.tmp_lorentz-force-ions-membrane-channels-2020/lorentz-force-ions-membrane-channels-2020/auto/lorentz-force-ions-membrane-channels-2020_content_list.json",
+  "elapsed_sec": 98.38,
+  "backend": "pipeline",
+  "parse_method": "auto",
+  "formula": true,
+  "table": true,
+  "language": "en",
+  "converted_at": "2026-12-24T05:21:03.113677",
+  "status": "ok",
+  "density_anomaly_detected": true,
+  "density_anomaly_pages": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "integrity_report": {
+    "display_math_blocks": 1,
+    "inline_math_equations": 36,
+    "gfm_tables": 0,
+    "auto_sanitizations": 5,
+    "status": "REPAIRED"
+  },
+  "confidence_report": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/lorentz-force-ions-membrane-channels-2020/.tmp_lorentz-force-ions-membrane-channels-2020/lorentz-force-ions-membrane-channels-2020/auto/lorentz-force-ions-membrane-channels-2020_confidence.json",
+  "domain_detected": "math"
+}

@@ -1,0 +1,25 @@
+{
+  "pdf": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/PDF/zablotskii-2016-high-gradient-magnetic-field-cell-life.pdf",
+  "stem": "zablotskii-2016-high-gradient-magnetic-field-cell-life",
+  "output_dir": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/zablotskii-2016-high-gradient-magnetic-field-cell-life/.tmp_zablotskii-2016-high-gradient-magnetic-field-cell-life",
+  "md_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/zablotskii-2016-high-gradient-magnetic-field-cell-life/zablotskii-2016-high-gradient-magnetic-field-cell-life.md",
+  "content_list_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/zablotskii-2016-high-gradient-magnetic-field-cell-life/.tmp_zablotskii-2016-high-gradient-magnetic-field-cell-life/zablotskii-2016-high-gradient-magnetic-field-cell-life/auto/zablotskii-2016-high-gradient-magnetic-field-cell-life_content_list.json",
+  "elapsed_sec": 284.26,
+  "backend": "pipeline",
+  "parse_method": "auto",
+  "formula": true,
+  "table": true,
+  "language": "en",
+  "converted_at": "2026-12-24T12:40:04.298998",
+  "status": "ok",
+  "density_anomaly_detected": false,
+  "integrity_report": {
+    "display_math_blocks": 18,
+    "inline_math_equations": 134,
+    "gfm_tables": 0,
+    "auto_sanitizations": 23,
+    "status": "REPAIRED"
+  },
+  "confidence_report": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/zablotskii-2016-high-gradient-magnetic-field-cell-life/.tmp_zablotskii-2016-high-gradient-magnetic-field-cell-life/zablotskii-2016-high-gradient-magnetic-field-cell-life/auto/zablotskii-2016-high-gradient-magnetic-field-cell-life_confidence.json",
+  "domain_detected": "math"
+}

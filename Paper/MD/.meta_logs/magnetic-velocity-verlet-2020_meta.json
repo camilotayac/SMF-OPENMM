@@ -1,0 +1,28 @@
+{
+  "pdf": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/PDF/magnetic-velocity-verlet-2020.pdf",
+  "stem": "magnetic-velocity-verlet-2020",
+  "output_dir": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/._part_magnetic-velocity-verlet-2020_3/.tmp_magnetic-velocity-verlet-2020",
+  "md_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/._part_magnetic-velocity-verlet-2020_3/magnetic-velocity-verlet-2020.md",
+  "content_list_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/._part_magnetic-velocity-verlet-2020_3/.tmp_magnetic-velocity-verlet-2020/magnetic-velocity-verlet-2020/auto/magnetic-velocity-verlet-2020_content_list.json",
+  "elapsed_sec": 94.76,
+  "backend": "pipeline",
+  "parse_method": "auto",
+  "formula": true,
+  "table": true,
+  "language": "en",
+  "converted_at": "2026-12-24T13:42:44.060227",
+  "status": "ok",
+  "density_anomaly_detected": true,
+  "density_anomaly_pages": [
+    4
+  ],
+  "integrity_report": {
+    "display_math_blocks": 5,
+    "inline_math_equations": 27,
+    "gfm_tables": 0,
+    "auto_sanitizations": 0,
+    "status": "PASSED_ZEROLOSS"
+  },
+  "confidence_report": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/._part_magnetic-velocity-verlet-2020_3/.tmp_magnetic-velocity-verlet-2020/magnetic-velocity-verlet-2020/auto/magnetic-velocity-verlet-2020_confidence.json",
+  "domain_detected": "math"
+}

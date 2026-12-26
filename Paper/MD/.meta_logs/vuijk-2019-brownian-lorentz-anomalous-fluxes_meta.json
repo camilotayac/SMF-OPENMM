@@ -1,0 +1,25 @@
+{
+  "pdf": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/PDF/vuijk-2019-brownian-lorentz-anomalous-fluxes.pdf",
+  "stem": "vuijk-2019-brownian-lorentz-anomalous-fluxes",
+  "output_dir": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/vuijk-2019-brownian-lorentz-anomalous-fluxes/.tmp_vuijk-2019-brownian-lorentz-anomalous-fluxes",
+  "md_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/vuijk-2019-brownian-lorentz-anomalous-fluxes/vuijk-2019-brownian-lorentz-anomalous-fluxes.md",
+  "content_list_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/vuijk-2019-brownian-lorentz-anomalous-fluxes/.tmp_vuijk-2019-brownian-lorentz-anomalous-fluxes/vuijk-2019-brownian-lorentz-anomalous-fluxes/auto/vuijk-2019-brownian-lorentz-anomalous-fluxes_content_list.json",
+  "elapsed_sec": 524.91,
+  "backend": "pipeline",
+  "parse_method": "auto",
+  "formula": true,
+  "table": true,
+  "language": "en",
+  "converted_at": "2026-12-24T12:19:02.253779",
+  "status": "ok",
+  "density_anomaly_detected": false,
+  "integrity_report": {
+    "display_math_blocks": 45,
+    "inline_math_equations": 121,
+    "gfm_tables": 0,
+    "auto_sanitizations": 4,
+    "status": "REPAIRED"
+  },
+  "confidence_report": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/vuijk-2019-brownian-lorentz-anomalous-fluxes/.tmp_vuijk-2019-brownian-lorentz-anomalous-fluxes/vuijk-2019-brownian-lorentz-anomalous-fluxes/auto/vuijk-2019-brownian-lorentz-anomalous-fluxes_confidence.json",
+  "domain_detected": "math"
+}

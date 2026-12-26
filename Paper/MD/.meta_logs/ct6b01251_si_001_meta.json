@@ -1,0 +1,29 @@
+{
+  "pdf": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/PDF/ct6b01251_si_001.pdf",
+  "stem": "ct6b01251_si_001",
+  "output_dir": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/ct6b01251_si_001/.tmp_ct6b01251_si_001",
+  "md_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/ct6b01251_si_001/ct6b01251_si_001.md",
+  "content_list_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/ct6b01251_si_001/.tmp_ct6b01251_si_001/ct6b01251_si_001/auto/ct6b01251_si_001_content_list.json",
+  "elapsed_sec": 125.82,
+  "backend": "pipeline",
+  "parse_method": "auto",
+  "formula": true,
+  "table": true,
+  "language": "en",
+  "converted_at": "2026-12-24T12:22:26.295174",
+  "status": "ok",
+  "density_anomaly_detected": true,
+  "density_anomaly_pages": [
+    1,
+    5
+  ],
+  "integrity_report": {
+    "display_math_blocks": 0,
+    "inline_math_equations": 30,
+    "gfm_tables": 0,
+    "auto_sanitizations": 0,
+    "status": "PASSED_ZEROLOSS"
+  },
+  "confidence_report": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/ct6b01251_si_001/.tmp_ct6b01251_si_001/ct6b01251_si_001/auto/ct6b01251_si_001_confidence.json",
+  "domain_detected": "biology"
+}

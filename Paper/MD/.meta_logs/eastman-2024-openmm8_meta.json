@@ -1,0 +1,28 @@
+{
+  "pdf": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/PDF/eastman-2024-openmm8.pdf",
+  "stem": "eastman-2024-openmm8",
+  "output_dir": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/eastman-2024-openmm8/.tmp_eastman-2024-openmm8",
+  "md_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/eastman-2024-openmm8/eastman-2024-openmm8.md",
+  "content_list_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/eastman-2024-openmm8/.tmp_eastman-2024-openmm8/eastman-2024-openmm8/auto/eastman-2024-openmm8_content_list.json",
+  "elapsed_sec": 116.25,
+  "backend": "pipeline",
+  "parse_method": "auto",
+  "formula": true,
+  "table": true,
+  "language": "en",
+  "converted_at": "2026-12-24T12:42:15.087602",
+  "status": "ok",
+  "density_anomaly_detected": true,
+  "density_anomaly_pages": [
+    13
+  ],
+  "integrity_report": {
+    "display_math_blocks": 0,
+    "inline_math_equations": 4,
+    "gfm_tables": 0,
+    "auto_sanitizations": 1,
+    "status": "REPAIRED"
+  },
+  "confidence_report": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/eastman-2024-openmm8/.tmp_eastman-2024-openmm8/eastman-2024-openmm8/auto/eastman-2024-openmm8_confidence.json",
+  "domain_detected": "cs"
+}

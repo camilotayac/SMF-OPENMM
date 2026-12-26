@@ -1,0 +1,34 @@
+{
+  "pdf": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/PDF/hernando-2020-smf-diamagnetic-anisotropy-membranes.pdf",
+  "stem": "hernando-2020-smf-diamagnetic-anisotropy-membranes",
+  "output_dir": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/hernando-2020-smf-diamagnetic-anisotropy-membranes/.tmp_hernando-2020-smf-diamagnetic-anisotropy-membranes",
+  "md_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/hernando-2020-smf-diamagnetic-anisotropy-membranes/hernando-2020-smf-diamagnetic-anisotropy-membranes.md",
+  "content_list_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/hernando-2020-smf-diamagnetic-anisotropy-membranes/.tmp_hernando-2020-smf-diamagnetic-anisotropy-membranes/hernando-2020-smf-diamagnetic-anisotropy-membranes/auto/hernando-2020-smf-diamagnetic-anisotropy-membranes_content_list.json",
+  "elapsed_sec": 212.61,
+  "backend": "pipeline",
+  "parse_method": "auto",
+  "formula": true,
+  "table": true,
+  "language": "en",
+  "converted_at": "2026-12-24T05:29:53.754126",
+  "status": "ok",
+  "density_anomaly_detected": true,
+  "density_anomaly_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "integrity_report": {
+    "display_math_blocks": 8,
+    "inline_math_equations": 74,
+    "gfm_tables": 0,
+    "auto_sanitizations": 15,
+    "status": "REPAIRED"
+  },
+  "confidence_report": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/hernando-2020-smf-diamagnetic-anisotropy-membranes/.tmp_hernando-2020-smf-diamagnetic-anisotropy-membranes/hernando-2020-smf-diamagnetic-anisotropy-membranes/auto/hernando-2020-smf-diamagnetic-anisotropy-membranes_confidence.json",
+  "domain_detected": "math"
+}

@@ -1,0 +1,28 @@
+{
+  "pdf": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/PDF/wang-2018-exponential-energy-preserving-magnetic.pdf",
+  "stem": "wang-2018-exponential-energy-preserving-magnetic",
+  "output_dir": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/wang-2018-exponential-energy-preserving-magnetic/.tmp_wang-2018-exponential-energy-preserving-magnetic",
+  "md_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/wang-2018-exponential-energy-preserving-magnetic/wang-2018-exponential-energy-preserving-magnetic.md",
+  "content_list_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/wang-2018-exponential-energy-preserving-magnetic/.tmp_wang-2018-exponential-energy-preserving-magnetic/wang-2018-exponential-energy-preserving-magnetic/auto/wang-2018-exponential-energy-preserving-magnetic_content_list.json",
+  "elapsed_sec": 524.74,
+  "backend": "pipeline",
+  "parse_method": "auto",
+  "formula": true,
+  "table": true,
+  "language": "en",
+  "converted_at": "2026-12-24T12:51:14.424333",
+  "status": "ok",
+  "density_anomaly_detected": true,
+  "density_anomaly_pages": [
+    13
+  ],
+  "integrity_report": {
+    "display_math_blocks": 69,
+    "inline_math_equations": 109,
+    "gfm_tables": 0,
+    "auto_sanitizations": 7,
+    "status": "REPAIRED"
+  },
+  "confidence_report": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/wang-2018-exponential-energy-preserving-magnetic/.tmp_wang-2018-exponential-energy-preserving-magnetic/wang-2018-exponential-energy-preserving-magnetic/auto/wang-2018-exponential-energy-preserving-magnetic_confidence.json",
+  "domain_detected": "math"
+}

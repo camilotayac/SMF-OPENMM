@@ -1,0 +1,25 @@
+{
+  "pdf": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/PDF/he-2015-volume-preserving-charged-particles.pdf",
+  "stem": "he-2015-volume-preserving-charged-particles",
+  "output_dir": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/he-2015-volume-preserving-charged-particles/.tmp_he-2015-volume-preserving-charged-particles",
+  "md_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/he-2015-volume-preserving-charged-particles/he-2015-volume-preserving-charged-particles.md",
+  "content_list_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/he-2015-volume-preserving-charged-particles/.tmp_he-2015-volume-preserving-charged-particles/he-2015-volume-preserving-charged-particles/auto/he-2015-volume-preserving-charged-particles_content_list.json",
+  "elapsed_sec": 134.82,
+  "backend": "pipeline",
+  "parse_method": "auto",
+  "formula": true,
+  "table": true,
+  "language": "en",
+  "converted_at": "2026-12-24T05:26:14.001833",
+  "status": "ok",
+  "density_anomaly_detected": false,
+  "integrity_report": {
+    "display_math_blocks": 23,
+    "inline_math_equations": 45,
+    "gfm_tables": 0,
+    "auto_sanitizations": 0,
+    "status": "PASSED_ZEROLOSS"
+  },
+  "confidence_report": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/he-2015-volume-preserving-charged-particles/.tmp_he-2015-volume-preserving-charged-particles/he-2015-volume-preserving-charged-particles/auto/he-2015-volume-preserving-charged-particles_confidence.json",
+  "domain_detected": "math"
+}

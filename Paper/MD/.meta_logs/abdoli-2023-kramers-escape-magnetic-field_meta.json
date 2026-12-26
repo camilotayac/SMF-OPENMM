@@ -1,0 +1,28 @@
+{
+  "pdf": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/PDF/abdoli-2023-kramers-escape-magnetic-field.pdf",
+  "stem": "abdoli-2023-kramers-escape-magnetic-field",
+  "output_dir": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/abdoli-2023-kramers-escape-magnetic-field/.tmp_abdoli-2023-kramers-escape-magnetic-field",
+  "md_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/abdoli-2023-kramers-escape-magnetic-field/abdoli-2023-kramers-escape-magnetic-field.md",
+  "content_list_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/abdoli-2023-kramers-escape-magnetic-field/.tmp_abdoli-2023-kramers-escape-magnetic-field/abdoli-2023-kramers-escape-magnetic-field/auto/abdoli-2023-kramers-escape-magnetic-field_content_list.json",
+  "elapsed_sec": 165.06,
+  "backend": "pipeline",
+  "parse_method": "auto",
+  "formula": true,
+  "table": true,
+  "language": "en",
+  "converted_at": "2026-12-24T04:55:21.024879",
+  "status": "ok",
+  "density_anomaly_detected": true,
+  "density_anomaly_pages": [
+    4
+  ],
+  "integrity_report": {
+    "display_math_blocks": 13,
+    "inline_math_equations": 85,
+    "gfm_tables": 0,
+    "auto_sanitizations": 3,
+    "status": "REPAIRED"
+  },
+  "confidence_report": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/abdoli-2023-kramers-escape-magnetic-field/.tmp_abdoli-2023-kramers-escape-magnetic-field/abdoli-2023-kramers-escape-magnetic-field/auto/abdoli-2023-kramers-escape-magnetic-field_confidence.json",
+  "domain_detected": "math"
+}

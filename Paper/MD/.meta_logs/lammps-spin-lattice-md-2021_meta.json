@@ -1,0 +1,28 @@
+{
+  "pdf": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/PDF/lammps-spin-lattice-md-2021.pdf",
+  "stem": "lammps-spin-lattice-md-2021",
+  "output_dir": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/._part_lammps-spin-lattice-md-2021_2/.tmp_lammps-spin-lattice-md-2021",
+  "md_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/._part_lammps-spin-lattice-md-2021_2/lammps-spin-lattice-md-2021.md",
+  "content_list_file": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/._part_lammps-spin-lattice-md-2021_2/.tmp_lammps-spin-lattice-md-2021/lammps-spin-lattice-md-2021/auto/lammps-spin-lattice-md-2021_content_list.json",
+  "elapsed_sec": 323.41,
+  "backend": "pipeline",
+  "parse_method": "auto",
+  "formula": true,
+  "table": true,
+  "language": "en",
+  "converted_at": "2026-12-24T13:14:23.815235",
+  "status": "ok",
+  "density_anomaly_detected": true,
+  "density_anomaly_pages": [
+    5
+  ],
+  "integrity_report": {
+    "display_math_blocks": 13,
+    "inline_math_equations": 181,
+    "gfm_tables": 0,
+    "auto_sanitizations": 13,
+    "status": "REPAIRED"
+  },
+  "confidence_report": "/home/antigravity/camilotayac/SMF-OPENMM/Paper/MD/._part_lammps-spin-lattice-md-2021_2/.tmp_lammps-spin-lattice-md-2021/lammps-spin-lattice-md-2021/auto/lammps-spin-lattice-md-2021_confidence.json",
+  "domain_detected": "math"
+}
