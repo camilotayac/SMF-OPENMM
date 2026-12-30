@@ -1,0 +1,32 @@
+{
+  "title": "SMF-OPENMM: Modular, volume-preserving, GPU-ready magnetic field framework for OpenMM 8",
+  "description": "Marco modular, preservador de volumen y acelerado en GPU para incorporar campos magnéticos estáticos e inhomogéneos en dinámica molecular biomolecular con OpenMM 8. Incluye integrador simétrico Boris-BAOAB con corrección de punto medio implícito sobre restricciones holonómicas rígidas (SETTLE/SHAKE), anisotropía diamagnética diferenciable para proteínas y lípidos con mapeo previo basado en Babaei et al. (2017), fuerza de gradiente magnético de Kelvin y guía línea por línea.",
+  "upload_type": "software",
+  "publication_date": "2026-12-30",
+  "version": "0.1.0",
+  "license": "mit",
+  "access_right": "open",
+  "creators": [
+    {
+      "name": "Tayac, Camilo",
+      "affiliation": "Grupo de Investigación en Magnetobiología, Departamento de Física, Universidad de Caldas, Manizales, Colombia"
+    }
+  ],
+  "keywords": [
+    "OpenMM 8",
+    "molecular dynamics",
+    "static magnetic field",
+    "Lorentz force",
+    "Boris-BAOAB",
+    "diamagnetic anisotropy",
+    "Kelvin magnetic gradient",
+    "magnetobiology"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/camilotayac/SMF-OPENMM",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
+}

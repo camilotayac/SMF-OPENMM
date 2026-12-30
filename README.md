@@ -28,14 +28,17 @@ Combina en un mismo `Context` de OpenMM:
 - `Colab/`: cuadernos `.ipynb` explicativos, aplicados y de validación experimental ejecutados con OpenMM 8.
 - `docs/paper/`: artículo científico publicable en español en Typst (`10` páginas, ecuaciones numeradas, benchmark real de desempeño y bibliografía verificada de `23` referencias en `refs.bib`: [`articulo_smf_openmm.typ`](docs/paper/articulo_smf_openmm.typ) y [`articulo_smf_openmm.pdf`](docs/paper/articulo_smf_openmm.pdf)).
 - `docs/book/`: libro universitario modular desde cero en Typst (`41` páginas, `4` partes, `10` capítulos, `3` apéndices con soluciones breves, glosario y matriz maestra de trazabilidad verificada por página, párrafo y línea, `6` diagramas didácticos Okabe–Ito: [`libro_smf_openmm.typ`](docs/book/libro_smf_openmm.typ) y [`libro_smf_openmm.pdf`](docs/book/libro_smf_openmm.pdf)).
-- `docs/guide/`: guía técnica **Quarto + Typst** Fórmula $\leftrightarrow$ Código (`10` páginas, derivaciones paso a paso verificadas con `SymPy`, trazas numéricas, explicación línea por línea de todo `smf_openmm` y tablas puente ecuación–código: [`guia_formulas_codigo_smf_openmm.qmd`](docs/guide/guia_formulas_codigo_smf_openmm.qmd) y [`guia_formulas_codigo_smf_openmm.pdf`](docs/guide/guia_formulas_codigo_smf_openmm.pdf)).
+- `docs/guide/`: guía técnica **línea por línea sin omisiones** de todos los módulos ([`GUIA_LINEA_POR_LINEA.md`](docs/guide/GUIA_LINEA_POR_LINEA.md)) y versión anterior Quarto + Typst ([`guia_formulas_codigo_smf_openmm.qmd`](docs/guide/guia_formulas_codigo_smf_openmm.qmd) y [`guia_formulas_codigo_smf_openmm.pdf`](docs/guide/guia_formulas_codigo_smf_openmm.pdf)).
 - `docs/figures/`: figuras reales extraídas de los cuadernos ejecutados en OpenMM 8.6.1.
 - `Paper/PDF/`: biblioteca de 22 artículos científicos y material suplementario de referencia.
 - `Paper/MD/`: transcripciones de alta fidelidad (incluyendo [`pmc5173076.md`](Paper/MD/pmc5173076_egfr_smf/pmc5173076.md)), síntesis teórica ([`marco_teorico_implementacion_smf_openmm.md`](Paper/MD/marco_teorico_implementacion_smf_openmm.md)) y esquema PaperOrchestra.
+- `LICENSE`, `CITATION.cff`, `.zenodo.json`: licencia MIT y metadatos de citación para PyPI y Zenodo.
 
 ## Instalación Rápida y Ejecución de Pruebas
 
 ```bash
+pip install smf-openmm
+# O en modo desarrollo desde el repositorio local:
 pip install -e .
 python3 -m pytest -v tests/test_smf_openmm.py
 ```

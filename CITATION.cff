@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "Si utilizas SMF-OPENMM en tu investigación, por favor cita este software."
+title: "SMF-OPENMM: Modular, volume-preserving, GPU-ready magnetic field framework for OpenMM 8"
+version: 0.1.0
+date-released: 2026-12-30
+license: MIT
+authors:
+  - family-names: Tayac
+    given-names: Camilo
+    affiliation: "Grupo de Investigación en Magnetobiología, Departamento de Física, Universidad de Caldas, Manizales, Colombia"
+repository-code: "https://github.com/camilotayac/SMF-OPENMM"
+keywords:
+  - openmm
+  - molecular-dynamics
+  - static-magnetic-field
+  - lorentz-force
+  - boris-baoab
+  - diamagnetic-anisotropy
+  - kelvin-gradient
+  - biophysics
