@@ -1,0 +1,479 @@
+---
+title: "Guía Técnica Fórmula ↔ Código de SMF-OPENMM"
+subtitle: "Derivación paso a paso de cada ecuación, explicación línea por línea de la implementación en OpenMM 8 y puente exacto entre matemática y código"
+author: "Camilo Tayac"
+date: "2026-12-30"
+lang: es
+toc: true
+toc-depth: 2
+number-sections: true
+format:
+  typst:
+    papersize: a4
+    margin:
+      x: 2.1cm
+      y: 2.2cm
+    mainfont: "Liberation Serif"
+    monofont: "DejaVu Sans Mono"
+    fontsize: 9.8pt
+    section-numbering: "1.1"
+    include-in-header:
+      text: |
+        #set par(justify: true, leading: 0.60em)
+        #set math.equation(numbering: "(1)")
+        #show raw.where(block: true): it => block(
+          width: 100%,
+          breakable: true,
+          fill: rgb("#F6F8FA"),
+          stroke: (left: 2.3pt + rgb("#0072B2"), rest: 0.35pt + rgb("#D0D7DE")),
+          inset: (x: 8pt, y: 6pt),
+          radius: 2pt,
+          text(font: "DejaVu Sans Mono", size: 7.4pt, fill: black)[#it],
+        )
+        #show table: set text(size: 8.2pt)
+        #show table: set par(justify: false)
+---
+
+# Propósito y metodología de lectura
+
+Este documento ha sido redactado en **Quarto + Typst** aplicando un protocolo riguroso de puente **Ecuación $\leftrightarrow$ Código** sobre el paquete real `smf_openmm` de este repositorio (`OpenMM 8.6.1`). Cada módulo del código fuente (`lorentz.py`, `diamagnetism.py`, `mapping.py` y `external_fields.py`) se descompone en cinco capas fijas:
+
+1. **Registro de símbolos y unidades:** cada símbolo matemático, su tipo (escalar, vector, tensor) y sus unidades en SI, micro-CGS y OpenMM 8 (`nm`, `ps`, `u`, `e`, `kJ/mol`).
+2. **Derivación paso a paso sin saltos:** cada transición algebraica se clasifica explícitamente como **[Identidad exacta]**, **[Proposición/Condición]**, **[Aproximación]** o **[Interpretación física]** y se verifica simbólicamente con `SymPy`.
+3. **Traza numérica concreta:** sustitución con números reales de principio a fin para verificar magnitudes y signos.
+4. **Explicación del código línea por línea:** sin omitir líneas ni asumir detalles evidentes, siguiendo el orden real de ejecución en CPU y GPU.
+5. **Tabla Puente Ecuación $\leftrightarrow$ Código:** correspondencia exacta entre cada término de la fórmula y el número de línea del archivo `.py` que lo implementa.
+
+---
+
+# Módulo 1: Fuerza de Lorentz e integrador `Boris-BAOAB` (`smf_openmm/lorentz.py`)
+
+## Registro de símbolos y unidades
+
+| Símbolo | Significado físico | Tipo | Unidades SI | Unidades OpenMM 8 |
+| :--- | :--- | :---: | :---: | :---: |
+| $q_i$ | Carga parcial del átomo $i$ | Escalar | $\mathrm{C}$ | $e$ |
+| $m_i$ | Masa atómica del átomo $i$ | Escalar | $\mathrm{kg}$ | $\mathrm{u}$ (dalton) |
+| $\mathbf{v}_i$ | Velocidad del átomo $i$ | Vector $\mathbb{R}^3$ | $\mathrm{m/s}$ | $\mathrm{nm/ps}$ |
+| $\mathbf{B}$ | Densidad de flujo magnético | Vector $\mathbb{R}^3$ | $\mathrm{T}$ | $\mathrm{T}$ |
+| $c_L$ | Factor CODATA (`LORENTZ_CONV`) | Constante | — | $\mathrm{ps^{-1}\cdot u\cdot e^{-1}\cdot T^{-1}}$ |
+| $\boldsymbol{\Omega}_i$ | Vector frecuencia ciclotrónica | Vector $\mathbb{R}^3$ | $\mathrm{rad/s}$ | $\mathrm{ps^{-1}}$ |
+| $\mathbf{t}_i, \mathbf{s}_i$ | Vectores de rotación de Boris | Vectores $\mathbb{R}^3$ | Adimensional | Adimensional |
+| $\Delta t$ | Paso de integración temporal | Escalar | $\mathrm{s}$ | $\mathrm{ps}$ |
+| $\gamma$ | Fricción del termostato Langevin | Escalar | $\mathrm{s^{-1}}$ | $\mathrm{ps^{-1}}$ |
+| $N_{\mathrm{dof}}$ | Grados de libertad activos | Entero | Adimensional | Adimensional |
+
+## Derivación matemática paso a paso
+
+### Conversión exacta de unidades (`LORENTZ_CONV`)
+
+Partimos de la segunda ley de Newton con la fuerza de Lorentz pura:
+
+$$\frac{d\mathbf{v}_i}{dt} = \frac{q_i}{m_i}(\mathbf{v}_i \times \mathbf{B}) = \mathbf{v}_i \times \boldsymbol{\Omega}_i, \qquad \boldsymbol{\Omega}_i = \frac{q_i}{m_i}\mathbf{B}$$
+
+- **[Identidad exacta]:** sustituimos $q_{\mathrm{SI}} = q_i\,e$, $m_{\mathrm{SI}} = m_i \cdot 10^{-3} / N_A$ (en $\mathrm{kg}$) y $1\ \mathrm{s} = 10^{12}\ \mathrm{ps}$:
+  $$\Omega_i\,[\mathrm{ps^{-1}}] = \frac{q_i\,e\,B}{m_i \cdot 10^{-3}/N_A} \cdot 10^{-12} = (e N_A \cdot 10^{-9})\frac{q_i B}{m_i} = (F_A \cdot 10^{-9})\frac{q_i B}{m_i}$$
+- **[Identidad exacta CODATA 2018]:** con $e = 1.602176634 \times 10^{-19}\ \mathrm{C}$ y $N_A = 6.02214076 \times 10^{23}\ \mathrm{mol^{-1}}$, la constante de Faraday es $F_A = 96\,485.33212331001\ \mathrm{C/mol}$, de donde:
+  $$c_L = 9.648533212331001 \times 10^{-5}\ \mathrm{ps^{-1}\cdot u\cdot e^{-1}\cdot T^{-1}}$$
+
+### Rotación exacta de Boris frente al truncamiento de Spreiter y Walter
+
+Discretizamos la rotación magnética durante un subpaso $\delta t = \Delta t / 2$ mediante la regla del punto medio implícito:
+
+$$\frac{\mathbf{v}^+ - \mathbf{v}^-}{\delta t} = \left(\frac{\mathbf{v}^+ + \mathbf{v}^-}{2}\right) \times \boldsymbol{\Omega}$$
+
+- **[Definición]:** introducimos el vector adimensional de medio subpaso $\mathbf{t} = \frac{\delta t}{2}\boldsymbol{\Omega} = \frac{\Delta t}{4}\boldsymbol{\Omega}$, lo que convierte la ecuación implícita en:
+  $$\mathbf{v}^+ - \mathbf{v}^- = (\mathbf{v}^+ + \mathbf{v}^-) \times \mathbf{t}$$
+- **[Identidad exacta, verificada con `SymPy`]:** si hacemos el producto punto de ambos lados por $(\mathbf{v}^+ + \mathbf{v}^-)$, el lado derecho es nulo por ortogonalidad del producto cruz:
+  $$|\mathbf{v}^+|^2 - |\mathbf{v}^-|^2 = 0 \implies |\mathbf{v}^+| = |\mathbf{v}^-|$$
+- **[Identidad exacta]:** la solución algebraica explícita de esta ecuación implícita es la rotación de Boris:
+  $$\mathbf{v}' = \mathbf{v}^- + \mathbf{v}^- \times \mathbf{t}, \qquad \mathbf{s} = \frac{2\mathbf{t}}{1 + |\mathbf{t}|^2}, \qquad \mathbf{v}^+ = \mathbf{v}^- + \mathbf{v}' \times \mathbf{s}$$
+- **[Interpretación física]:** al contrario del esquema truncado de Spreiter y Walter ($\mathbf{v}_{n+1} = \mathbf{v}_n + \Delta t\,\mathbf{v}_n\times\boldsymbol{\Omega} + \frac{1}{2}\Delta t^2(\mathbf{v}_n\times\boldsymbol{\Omega})\times\boldsymbol{\Omega}$), cuya razón de energía cinética verificada con `SymPy` es $|\mathbf{v}_{n+1}|^2 / |\mathbf{v}_n|^2 = 1 + \frac{1}{4}(\Omega\Delta t)^4 > 1$, la rotación de Boris conserva la energía cinética a precisión de máquina.
+
+### Termostato de Ornstein–Uhlenbeck y factorización simétrica `B-A-R-O-R-A-B`
+
+En el paso estocástico `O` de duración $\Delta t$, la ecuación de Langevin $d\mathbf{v} = -\gamma\mathbf{v}\,dt + \sqrt{2\gamma k_B T / m}\,d\mathbf{W}$ tiene solución exacta:
+
+$$\mathbf{v}(t + \Delta t) = a_{\mathrm{lang}}\,\mathbf{v}(t) + b_{\mathrm{lang}}\sqrt{\frac{k_B T}{m}}\,\boldsymbol{\xi}, \qquad a_{\mathrm{lang}} = e^{-\gamma\Delta t}, \quad b_{\mathrm{lang}} = \sqrt{1 - e^{-2\gamma\Delta t}}$$
+
+donde $\boldsymbol{\xi} \sim \mathcal{N}(\mathbf{0}, \mathbf{I}_3)$ es ruido gaussiano estándar. Al envolver `O` entre dos rotaciones `R`($\Delta t/2$), dos derivas `A`($\Delta t/2$) y dos impulsos conservativos `B`($\Delta t/2$), el paso completo es reversible en el tiempo y solo evalúa las fuerzas $\mathbf{f}(\mathbf{x})$ **una vez por paso**.
+
+### Corrector de punto medio implícito sobre restricciones holonómicas (`SETTLE` / `SHAKE`)
+
+- **[Proposición/Condición]:** cuando existen enlaces rígidos entre átomos con diferente relación $q_i/m_i$ (por ejemplo O y H en agua rígida `TIP3P`/`SPC/E`), aplicar una proyección simple $\mathcal{P}_T(\mathbf{v}^+)$ tras Boris no es simétrico y drena energía cinética $O((\Omega\Delta t)^2)$ por paso.
+- **[Aproximación de punto fijo]:** partiendo del predictor proyectado $\mathbf{v}^{(0)} = \mathcal{P}_T(\mathrm{Boris}(\mathbf{v}^-))$, dos iteraciones:
+  $$\mathbf{v}^{(k+1)} = \mathcal{P}_T(\mathbf{v}^- + (\mathbf{v}^- + \mathbf{v}^{(k)}) \times \mathbf{t}), \qquad k = 0, 1$$
+  resuelven la ecuación de punto medio implícito directamente sobre el espacio tangente de las restricciones, conservando la energía total NVE del agua rígida a menos de $5 \times 10^{-6}$ incluso a $B = 500\ \mathrm{kT}$.
+
+## Traza numérica concreta (ion $\mathrm{Na^+}$ a $B_z = 1\ \mathrm{MT}$)
+
+Con $q = +1\,e$, $m = 22.98977\ \mathrm{u}$, $\Delta t = 0.010\ \mathrm{ps}$, $\mathbf{B} = (0, 0, 10^6)\ \mathrm{T}$ y $\mathbf{v}^- = (0.50, 0.00, 0.20)\ \mathrm{nm/ps}$:
+
+1. `qm` $= 9.648533 \times 10^{-5} \times (+1) / 22.98977 = 4.19688 \times 10^{-6}\ \mathrm{ps^{-1}\cdot T^{-1}}$.
+2. `t_vec` $= 0.25 \times 0.010 \times (4.19688 \times 10^{-6}) \times (0, 0, 10^6) = (0, 0, 0.0104922)$.
+3. `s_vec` $= 2\mathbf{t}/(1 + 0.0104922^2) = (0, 0, 0.0209821)$.
+4. `v_p` $= (0.50, 0, 0.20) + (0, -0.50 \times 0.0104922, 0) = (0.50, -0.0052461, 0.20)$.
+5. `v` $= (0.50, 0, 0.20) + (-0.0052461 \times 0.0209821,\; -0.50 \times 0.0209821,\; 0) = (0.4998899,\; -0.0104910,\; 0.20)$.
+6. Verificación de norma: $|\mathbf{v}^-|^2 = 0.2900000$, $|\mathbf{v}^+|^2 = 0.2900000$ (error relativo $< 10^{-15}$).
+
+## Explicación del código línea por línea (`smf_openmm/lorentz.py`)
+
+### Bloque A: Precomputación segura de `qm` y temperatura cinética (líneas 31–114)
+
+```python
+# L31: Constante exacta CODATA 2018 (F_A * 1e-9)
+LORENTZ_CONV: float = 9.648533212331001e-5
+
+# L34-L44: Eliminación obligatoria de CMMotionRemover (conserva pseudomomento K)
+def remove_cm_motion_remover(system: mm.System) -> int:
+    removed = 0
+    for idx in range(system.getNumForces() - 1, -1, -1):
+        if isinstance(system.getForce(idx), mm.CMMotionRemover):
+            system.removeForce(idx)
+            removed += 1
+    return removed
+
+# L71-L78: Precomputación de qm_i en CPU con protección contra m_i == 0
+    qm_factors: list[float] = []
+    for p in range(system.getNumParticles()):
+        m_u = float(system.getParticleMass(p).value_in_unit(unit.dalton))
+        if m_u > 0.0:
+            qm_factors.append(LORENTZ_CONV * float(charges[p]) / m_u)
+        else:
+            qm_factors.append(0.0)
+```
+
+- **L34–L44:** recorre las fuerzas *en orden inverso* (`numForces - 1` hasta `0`) para que al llamar `system.removeForce(idx)` los índices restantes no se desplacen. Bajo $\mathbf{B}$, se conserva el pseudomomento $\mathbf{K} = \mathbf{P}_{\mathrm{CM}} - \mathbf{d}\times\mathbf{B}$, no $\mathbf{P}_{\mathrm{CM}}$.
+- **L73–L77:** evita divisiones `q/0` en la GPU cuando existen sitios virtuales (agua TIP4P/OPC) o átomos congelados (`m_u == 0.0`), ahorrando además una división por átomo en cada paso temporal.
+- **L81–L114 (`count_effective_dofs` y `compute_kinetic_temperature`):** cuenta exactamente $N_{\mathrm{dof}} = 3 N_{\mathrm{mov}} - N_{\mathrm{constr}} - \delta_{\mathrm{CM}}$ y evalúa $T_{\mathrm{kin}} = 2 E_k / (N_{\mathrm{dof}} R)$.
+
+### Bloque B: Construcción del integrador GPU `Boris-BAOAB` (líneas 135–218)
+
+```python
+# L138-L149: Declaración de variables globales (espacio de nombres *_lor sin colisiones)
+    integ = mm.CustomIntegrator(float(dt_ps))
+    integ.addGlobalVariable("Bx_lor", float(B_tesla[0]))
+    integ.addGlobalVariable("By_lor", float(B_tesla[1]))
+    integ.addGlobalVariable("Bz_lor", float(B_tesla[2]))
+    ...
+    integ.addGlobalVariable("a_lang", math.exp(-float(friction_per_ps) * float(dt_ps)))
+    integ.addGlobalVariable("b_lang", math.sqrt(1.0 - math.exp(-2.0 * float(friction_per_ps) * float(dt_ps))))
+    integ.addGlobalVariable("kT", float(kT))
+
+# L165-L169: Precomputación única de t_vec y s_vec por paso de tiempo
+    integ.addUpdateContextState()
+    integ.addComputePerDof("t_vec", "0.25*dt*qm*vector(Bx_lor, By_lor, Bz_lor)")
+    integ.addComputePerDof("s_vec", "2.0*t_vec/(1.0 + dot(t_vec, t_vec))")
+
+# L172-L182: Subpasos B(dt/2) y A(dt/2) con corrección de velocidad RATTLE
+    integ.addComputePerDof("v", "v + 0.5*dt*f/m")
+    if has_constraints:
+        integ.addConstrainVelocities()
+    integ.addComputePerDof("x", "x + 0.5*dt*v")
+    if has_constraints:
+        integ.addComputePerDof("x1", "x")
+        integ.addConstrainPositions()
+        integ.addComputePerDof("v", "v + (x - x1)/(0.5*dt)")
+        integ.addConstrainVelocities()
+
+# L185-L202: Núcleo simétrico R(dt/2) -> O(dt) -> R(dt/2)
+    for sub in range(2):
+        if n_corr > 0:
+            integ.addComputePerDof("v_minus", "v")
+            integ.addComputePerDof("v_p", "v_minus + cross(v_minus, t_vec)")
+            integ.addComputePerDof("v", "v_minus + cross(v_p, s_vec)")
+            integ.addConstrainVelocities()
+            for _ in range(n_corr):
+                integ.addComputePerDof("v", "v_minus + cross(v_minus + v, t_vec)")
+                integ.addConstrainVelocities()
+        else:
+            integ.addComputePerDof("v_p", "v + cross(v, t_vec)")
+            integ.addComputePerDof("v", "v + cross(v_p, s_vec)")
+        if sub == 0 and use_thermostat:
+            integ.addComputePerDof("v", "a_lang*v + b_lang*sqrt(kT/m)*gaussian")
+            if has_constraints:
+                integ.addConstrainVelocities()
+
+# L204-L216: Subpasos A(dt/2), B(dt/2) finales y carga de qm
+    integ.addComputePerDof("x", "x + 0.5*dt*v")
+    ...
+    integ.addComputePerDof("v", "v + 0.5*dt*f/m")
+    integ.setPerDofVariableByName("qm", [mm.Vec3(val, val, val) for val in qm_factors])
+```
+
+- **L168–L169:** `t_vec` y `s_vec` se evalúan **una sola vez** al inicio del paso y se reutilizan tanto en `sub == 0` como en `sub == 1`, reduciendo tráfico de registros GPU.
+- **L179–L182:** patrón estándar RATTLE de OpenMM: guarda la posición sin restringir `x1`, proyecta `x` sobre los enlaces rígidos (`SETTLE`/`SHAKE`) y ajusta la velocidad con `(x - x1)/(0.5*dt)`.
+- **L186–L193:** cuando `n_corr > 0`, guarda `v_minus`, aplica el predictor de Boris + proyección y ejecuta `n_corr` iteraciones del punto medio implícito sobre el espacio tangente.
+- **L216:** `setPerDofVariableByName` requiere un `Vec3` por átomo; se replica `(val, val, val)` en los tres ejes porque la relación $q_i/m_i$ es escalar e isótropa.
+
+## Tabla Puente Ecuación $\leftrightarrow$ Código (`lorentz.py`)
+
+| Término matemático | Línea exacta en `smf_openmm/lorentz.py` | Función / Expresión ejecutada |
+| :--- | :---: | :--- |
+| $c_L = F_A \cdot 10^{-9}$ | L31 | `LORENTZ_CONV = 9.648533212331001e-5` |
+| Conservación de $\mathbf{K} = \mathbf{P}_{\mathrm{CM}} - \mathbf{d}\times\mathbf{B}$ | L34–L44, L136 | `remove_cm_motion_remover(system)` |
+| $(q/m)_i$ seguro para $m_i = 0$ | L74–L77 | `LORENTZ_CONV * q / m_u if m_u > 0.0 else 0.0` |
+| $\mathbf{t}_i = \frac{\Delta t}{4}(c_L q_i / m_i)\mathbf{B}$ | L168 | `"0.25*dt*qm*vector(Bx_lor, By_lor, Bz_lor)"` |
+| $\mathbf{s}_i = 2\mathbf{t}_i / (1 + |\mathbf{t}_i|^2)$ | L169 | `"2.0*t_vec/(1.0 + dot(t_vec, t_vec))"` |
+| $\mathbf{v}' = \mathbf{v}^- + \mathbf{v}^-\times\mathbf{t}$ | L188 / L195 | `"v_minus + cross(v_minus, t_vec)"` |
+| $\mathbf{v}^+ = \mathbf{v}^- + \mathbf{v}'\times\mathbf{s}$ | L189 / L196 | `"v_minus + cross(v_p, s_vec)"` |
+| $\mathbf{v}^{(k+1)} = \mathcal{P}_T(\mathbf{v}^- + (\mathbf{v}^- + \mathbf{v}^{(k)})\times\mathbf{t})$ | L191–L193 | `"v_minus + cross(v_minus + v, t_vec)"` + `addConstrainVelocities()` |
+| Paso `O` de Ornstein–Uhlenbeck | L147–L149, L199 | `"a_lang*v + b_lang*sqrt(kT/m)*gaussian"` |
+
+---
+
+# Módulo 2: Anisotropía diamagnética y torque cooperativo (`smf_openmm/diamagnetism.py`)
+
+## Registro de símbolos y unidades
+
+| Símbolo | Significado físico | Tipo | Unidades |
+| :--- | :--- | :---: | :---: |
+| $\chi_{\mu\mathrm{CGS}}$ | Susceptibilidad molar tabulada (Tabla S1) | Escalar | $10^{-6}\ \mathrm{cm^3/mol}$ |
+| $\Delta\chi$ | Anisotropía diamagnética ($K_\parallel - K_\perp$) | Escalar | $10^{-6}\ \mathrm{cm^3/mol}$ |
+| $\bar{\chi}$ | Susceptibilidad molar media ($\frac{1}{3}\mathrm{Tr}\,\boldsymbol{\chi}$) | Escalar | $10^{-6}\ \mathrm{cm^3/mol}$ |
+| $c_{\mathrm{dia}}$ | Factor exacto (`DIA_CONV`) | Constante | $5.0 \times 10^{-9}\ \mathrm{kJ\cdot mol^{-1}\cdot T^{-2}\cdot \mu CGS^{-1}}$ |
+| $\mathbf{u}, \mathbf{w}$ | Vectores de arista del plano de 3 átomos | Vectores $\mathbb{R}^3$ | $\mathrm{nm}$ |
+| $\mathbf{n} = \mathbf{u}\times\mathbf{w}$ | Vector normal al plano molecular | Vector $\mathbb{R}^3$ | $\mathrm{nm^2}$ |
+| $\boldsymbol{\chi}_{\mathrm{total}}$ | Tensor global $3\times 3$ de susceptibilidad | Matriz $\mathbb{R}^{3\times 3}$ | $10^{-6}\ \mathrm{cm^3/mol}$ |
+
+## Derivación matemática paso a paso
+
+### Cancelación exacta de $4\pi$ (`DIA_CONV = 5.0e-9`)
+
+- **[Identidad exacta de conversión CGS $\to$ SI]:** $1\ \mathrm{cm^3/mol} = 4\pi \times 10^{-6}\ \mathrm{m^3/mol}$. Para valores en micro-CGS ($10^{-6}\ \mathrm{cm^3/mol}$), $\chi_{\mathrm{SI}} = 4\pi \times 10^{-12}\,\chi_{\mu\mathrm{CGS}}$.
+- **[Identidad exacta]:** sustituimos en la energía magnética molar $U = -\frac{1}{2\mu_0}\chi_{\mathrm{SI}} B^2$ con $\mu_0 = 4\pi \times 10^{-7}\ \mathrm{N/A^2}$ y convertimos julios a kilojoules ($\times 10^{-3}$):
+  $$c_{\mathrm{dia}} = \frac{4\pi \times 10^{-12}}{2(4\pi \times 10^{-7})} \times 10^{-3} = \frac{10^{-5}}{2} \times 10^{-3} = 5.0 \times 10^{-9}\ \mathrm{kJ\cdot mol^{-1}\cdot T^{-2}\cdot \mu CGS^{-1}}$$
+
+### Energía orientacional diferenciable de 3 átomos (planar) y 2 átomos (axial)
+
+Para una subunidad planar definida por tres átomos $(\mathbf{r}_1, \mathbf{r}_2, \mathbf{r}_3)$, definimos $\mathbf{u} = \mathbf{r}_2 - \mathbf{r}_1$, $\mathbf{w} = \mathbf{r}_3 - \mathbf{r}_1$ y su normal $\mathbf{n} = \mathbf{u} \times \mathbf{w}$.
+
+- **[Identidad exacta]:** dado que $\cos\theta = (\hat{\mathbf{n}} \cdot \mathbf{B}) / |\mathbf{B}|$, la energía orientacional es:
+  $$U_{\mathrm{planar}}(\mathbf{r}_1, \mathbf{r}_2, \mathbf{r}_3) = -c_{\mathrm{dia}}\,\Delta\chi\,\frac{(\mathbf{n}\cdot\mathbf{B})^2}{|\mathbf{n}|^2 + \epsilon}, \qquad \epsilon = 10^{-18}\ \mathrm{nm^4}$$
+- **[Proposición verificada con `SymPy`]:** derivando respecto a $\theta$ se obtiene $\tau(\theta) = -\frac{dU}{d\theta} = -c_{\mathrm{dia}}\Delta\chi B^2 \sin(2\theta)$. Al depender $U_{\mathrm{planar}}$ únicamente de diferencias de coordenadas $(\mathbf{r}_2-\mathbf{r}_1)$ y $(\mathbf{r}_3-\mathbf{r}_1)$, el teorema de invariancia traslacional garantiza $\sum_{k=1}^3 \mathbf{F}_k = \mathbf{0}$ (torque puro sin desplazamiento del centro de masa).
+- **[Identidad exacta para subunidades axiales y centroides]:** en un enlace lipídico `alkane_CH2` o en dos centroides de masa de $\mathrm{C}_\alpha$ (torque cooperativo de dominio), se reemplaza $\mathbf{n}$ por $\mathbf{u} = \mathbf{r}_2 - \mathbf{r}_1$:
+  $$U_{\mathrm{axial}}(\mathbf{r}_1, \mathbf{r}_2) = -c_{\mathrm{dia}}\,\Delta\chi\,\frac{(\mathbf{u}\cdot\mathbf{B})^2}{|\mathbf{u}|^2 + \epsilon}$$
+
+### Tensor global $3\times 3$ de Babaei (verificación de traza)
+
+Para cada subunidad $s$ con eje unitario $\hat{\mathbf{e}}_s$:
+
+$$\boldsymbol{\chi}_s = \left(\bar{\chi}_s - \frac{\Delta\chi_s}{3}\right)\mathbf{I}_3 + \Delta\chi_s\,(\hat{\mathbf{e}}_s \otimes \hat{\mathbf{e}}_s)$$
+
+- **[Identidad exacta verificada con `SymPy`]:** usando $|\hat{\mathbf{e}}_s|^2 = 1$, la traza media es:
+  $$\frac{1}{3}\mathrm{Tr}(\boldsymbol{\chi}_s) = \frac{1}{3}\left[3\left(\bar{\chi}_s - \frac{\Delta\chi_s}{3}\right) + \Delta\chi_s\cdot 1\right] = \bar{\chi}_s$$
+
+## Traza numérica concreta (anillo indol de `TRP` a $B_z = 1\,000\ \mathrm{T}$)
+
+Con $\Delta\chi_{\mathrm{TRP}} = -86.08$, $B_z = 1\,000.0\ \mathrm{T}$, $\mathbf{r}_1 = (0,0,0)$, $\mathbf{r}_2 = (0.14, 0, 0)$ y $\mathbf{r}_3 = (0, 0.14\cos 45^\circ, 0.14\sin 45^\circ)\ \mathrm{nm}$:
+
+1. $\mathbf{u} = (0.14, 0, 0)$, $\mathbf{w} = (0, 0.098995, 0.098995)$, luego $\mathbf{n} = \mathbf{u}\times\mathbf{w} = (0, -0.013859, 0.013859)\ \mathrm{nm^2}$.
+2. $n^2 = 3.8416 \times 10^{-4}\ \mathrm{nm^4}$ y $(\mathbf{n}\cdot\mathbf{B})^2 = (13.8593)^2 = 192.08\ \mathrm{nm^4\cdot T^2}$.
+3. $(\mathbf{n}\cdot\mathbf{B})^2 / n^2 = 5.0000 \times 10^5\ \mathrm{T^2} = B_z^2 \cos^2 45^\circ$.
+4. $U_{\mathrm{planar}} = -(5.0 \times 10^{-9})(-86.08)(5.0 \times 10^5) = +0.21520\ \mathrm{kJ/mol}$ (error en OpenMM 8.6.1: $1.17 \times 10^{-15}\ \mathrm{kJ/mol}$).
+
+## Explicación del código línea por línea (`smf_openmm/diamagnetism.py`)
+
+```python
+# L21: Factor exacto DIA_CONV
+DIA_CONV: float = 5.0e-9
+
+# L50-L74: Fuerza planar de 3 átomos con diferenciación automática en GPU
+def create_planar_diamagnetic_force(B_tesla=(0.0, 0.0, 0.0), force_group=2):
+    expr = (
+        "-dia_conv * dchi * ((nx*Bx_dia + ny*By_dia + nz*Bz_dia)^2) / n2;"
+        "n2 = nx^2 + ny^2 + nz^2 + 1.0e-18;"
+        "nx = uy*wz - uz*wy;"
+        "ny = uz*wx - ux*wz;"
+        "nz = ux*wy - uy*wx;"
+        "ux = x2 - x1; uy = y2 - y1; uz = z2 - z1;"
+        "wx = x3 - x1; wy = y3 - y1; wz = z3 - z1"
+    )
+    force = mm.CustomCompoundBondForce(3, expr)
+    force.addGlobalParameter("dia_conv", DIA_CONV)
+    force.addGlobalParameter("Bx_dia", float(B_tesla[0]))
+    force.addGlobalParameter("By_dia", float(B_tesla[1]))
+    force.addGlobalParameter("Bz_dia", float(B_tesla[2]))
+    force.addPerBondParameter("dchi")
+    force.setForceGroup(int(force_group))
+    return force
+
+# L180-L208: Fuerza cooperativa de dominio por centroides de masa
+def create_cooperative_domain_diamagnetic_force(
+    group_neg_indices, group_pos_indices, dchi_eff_ucgs, B_tesla=(0.0, 0.0, 0.0), force_group=3
+):
+    expr = (
+        "-dia_conv * dchi_coop * ((ux*Bx_dia + uy*By_dia + uz*Bz_dia)^2) / u2;"
+        "u2 = ux^2 + uy^2 + uz^2 + 1.0e-18;"
+        "ux = x2 - x1; uy = y2 - y1; uz = z2 - z1"
+    )
+    force = mm.CustomCentroidBondForce(2, expr)
+    ...
+    g1 = force.addGroup([int(i) for i in group_neg_indices])
+    g2 = force.addGroup([int(i) for i in group_pos_indices])
+    force.addBond([g1, g2], [float(dchi_eff_ucgs)])
+    force.setForceGroup(int(force_group))
+    return force
+```
+
+- **L58–L66:** en `CustomCompoundBondForce`, las definiciones auxiliares separadas por `;` se leen de abajo hacia arriba (`ux, wx` $\to$ `nx, ny, nz` $\to$ `n2` $\to$ energía). OpenMM deriva simbólicamente el gradiente respecto a las 9 coordenadas `(x1..z3)` y lo compila a CUDA/OpenCL/CPU.
+- **L69–L71:** los parámetros globales `Bx_dia, By_dia, Bz_dia` permiten encender, apagar o rotar $\mathbf{B}$ en caliente mediante `ctx.setParameter("Bz_dia", val)` sin reconstruir el `Context` y sin colisionar con `Bx_lor`.
+- **L73:** aislar la fuerza en `force_group=2` (o `3` para axial/cooperativa) permite consultar por separado la energía magnética usando `ctx.getState(getEnergy=True, groups={2})`.
+
+## Tabla Puente Ecuación $\leftrightarrow$ Código (`diamagnetism.py`)
+
+| Término matemático | Línea exacta en `smf_openmm/diamagnetism.py` | Expresión implementada |
+| :--- | :---: | :--- |
+| $c_{\mathrm{dia}} = 5.0 \times 10^{-9}$ | L21 | `DIA_CONV = 5.0e-9` |
+| $\mathbf{u} = \mathbf{r}_2 - \mathbf{r}_1$, $\mathbf{w} = \mathbf{r}_3 - \mathbf{r}_1$ | L64–L65 | `"ux = x2 - x1; ...; wx = x3 - x1; ..."` |
+| $\mathbf{n} = \mathbf{u} \times \mathbf{w}$ | L61–L63 | `"nx = uy*wz - uz*wy; ..."` |
+| $U_{\mathrm{planar}} = -c_{\mathrm{dia}}\Delta\chi(\mathbf{n}\cdot\mathbf{B})^2 / (n^2+\epsilon)$ | L59–L60 | `"-dia_conv * dchi * ((nx*Bx_dia + ...)^2) / n2"` |
+| $U_{\mathrm{axial}}$ (2 átomos, lípidos) | L85–L88 | `CustomCompoundBondForce(2, ...)` |
+| $U_{\mathrm{coop}}$ (centroides de masa $\mathrm{C}_\alpha$) | L193–L206 | `CustomCentroidBondForce(2, ...)` |
+| $\boldsymbol{\chi}_{\mathrm{total}} = \sum_s [(\bar{\chi}_s - \frac{\Delta\chi_s}{3})\mathbf{I}_3 + \Delta\chi_s\,\hat{\mathbf{n}}_s\otimes\hat{\mathbf{n}}_s]$ | L166–L169 | `k_inplane * eye3 + dchi * np.outer(n, n)` + `np.linalg.eigh` |
+
+---
+
+# Módulo 3: Mapeo pre-MD para proteínas y lípidos (`smf_openmm/mapping.py`)
+
+## Diseño de dos capas y por qué un residuo tiene múltiples $K$
+
+Un error habitual al programar diamagnetismo es asignar un único escalar $K$ por residuo. En realidad:
+
+- Un residuo proteico como `TYR` contiene **dos** subunidades físicas independientes: su enlace peptídico (`C_i, O_i, N_{i+1}`, $\Delta\chi = -5.36$) **y** su anillo fenólico (`CG, CE1, CE2`, $\Delta\chi = -63.40$).
+- Un fosfolípido como `POPC` contiene decenas de enlaces alifáticos `alkane_CH2` ($\Delta\chi = -1.63$, geometría `axial`) en sus colas hidrocarbonadas, pero los carbonos unidos a heteroátomos polares (`O, N, P, S`) pertenecen a la cabeza polar y deben excluirse del bloque alcano.
+
+Por ello, `mapping.py` lee el catálogo JSON verificado [`smf_openmm/data/babaei_table_s1.json`](../../smf_openmm/data/babaei_table_s1.json) y genera **una sola vez antes de la simulación** un mapa auditable serializable en JSON.
+
+## Explicación del código línea por línea (`smf_openmm/mapping.py`)
+
+```python
+# L61-L66: Carga única del catálogo JSON y conjuntos de filtrado rápido O(1)
+    catalog = table if table is not None else load_babaei_table_s1()
+    subunits_db = catalog["subunits"]
+    bb_rule = catalog["protein_backbone"]
+    sc_rules = catalog["protein_sidechains"]
+    solvent_set = set(catalog.get("solvent_ignore", []))
+    lipid_set = set(lipid_resnames) if lipid_resnames is not None else set(catalog.get("lipid_resnames", []))
+
+# L69-L76: Grafo de enlaces covalentes para detectar colas alifáticas lipídicas
+    neighbors: dict[int, set[int]] = defaultdict(set)
+    atom_by_index: dict[int, mm.app.Atom] = {}
+    if include_lipids and lipid_set:
+        for atom in topology.atoms():
+            atom_by_index[atom.index] = atom
+        for a1, a2 in topology.bonds():
+            neighbors[a1.index].add(a2.index)
+            neighbors[a2.index].add(a1.index)
+
+# L102-L120: Detección de enlaces peptídicos (C_i, O_i, N_{i+1})
+        for i in range(len(prot_res) - 1):
+            r_cur, r_nxt = prot_res[i], prot_res[i + 1]
+            am_cur, am_nxt = prot_maps[i], prot_maps[i + 1]
+            if all(n in am_cur for n in cur_names) and all(n in am_nxt for n in nxt_names):
+                atom_ids = [am_cur[n] for n in cur_names] + [am_nxt[n] for n in nxt_names]
+                _register({..., "subunit": bb_sub, "atoms": atom_ids, "dchi": float(bb_params["dchi"]), ...})
+
+# L123-L148: Detección de cadenas laterales aromáticas (PHE/TYR/TRP/HIS) y polares (ASP/GLU/ASN/GLN)
+        for res, am in zip(prot_res, prot_maps):
+            rule = sc_rules.get(res.name)
+            ...
+            if all(n in am for n in req_atoms):
+                _register({..., "subunit": sub_key, "atoms": [am[n] for n in req_atoms], ...})
+
+# L158-L189: Detección de segmentos alifáticos C-C en lípidos sin heteroátomos vecinos
+                for atom in res.atoms():
+                    if not _is_carbon(atom): continue
+                    nbrs_i = neighbors.get(atom.index, set())
+                    if any(_is_hetero_polar(atom_by_index[n]) for n in nbrs_i): continue
+                    for nb_idx in nbrs_i:
+                        ...
+                        pair = (min(atom.index, nb_idx), max(atom.index, nb_idx))
+                        if pair in seen_bonds: continue
+                        seen_bonds.add(pair)
+                        _register({..., "subunit": "alkane_CH2", "atoms": [pair[0], pair[1]], ...})
+```
+
+- **L74–L76:** preindexar `neighbors` convierte la búsqueda de vecinos químicos de cada carbono de $O(N_{\text{enlaces}})$ a $O(1)$.
+- **L159–L175:** cada par `(min, max)` se registra en `seen_bonds` para evitar contar dos veces el mismo enlace `C22-C23` y `C23-C22`.
+- **L228–L262 (`add_diamagnetic_forces_from_map`):** separa las entradas `planar` (`3` átomos) y `axial` (`2` átomos) del mapa y construye exactamente las fuerzas correspondientes en OpenMM sin repetir lógica de topología.
+- **L265–L306 (`compute_babaei_susceptibility_tensor_from_map`):** usa exactamente el mismo mapa para calcular $\boldsymbol{\chi}_{\mathrm{total}}$ unificado (proteína + lípidos), devolviendo autovalores, autovectores, anisotropía total $\chi_3 - \chi_1$ y anisotropía axial $\chi_3 - \frac{1}{2}(\chi_1 + \chi_2)$.
+
+## Tabla Puente Topología $\leftrightarrow$ Código (`mapping.py`)
+
+| Concepto biofísico / matemático | Líneas en `smf_openmm/mapping.py` | Implementación exacta |
+| :--- | :---: | :--- |
+| Catálogo Tabla S1 (Babaei et al., 2017) | L24–L31 | `load_babaei_table_s1()` $\leftarrow$ `data/babaei_table_s1.json` |
+| Enlace peptídico `C_i-O_i-N_{i+1}` | L98–L120 | `cur_names = ["C", "O"]`, `nxt_names = ["N"]` |
+| Anillos aromáticos y cadenas polares | L123–L148 | `sc_rules.get(res.name)` (`PHE, TYR, TRP, HIS, ASP, GLU, ASN, GLN`) |
+| Colas acilo lipídicas `alkane_CH2` | L151–L189 | Enlaces `C-C` intra-residuo libres de `O, N, P, S` |
+| Auditoría serializable antes de la MD | L213–L225 | `save_diamagnetic_map_json` / `load_diamagnetic_map_json` |
+| Construcción de fuerzas GPU desde mapa | L228–L262 | `add_diamagnetic_forces_from_map` |
+| Tensor $3\times 3$ unificado (planar + axial) | L265–L306 | `compute_babaei_susceptibility_tensor_from_map` |
+
+---
+
+# Módulo 4: Gradiente magnético de Kelvin y campos externos (`smf_openmm/external_fields.py`)
+
+## Registro de símbolos y derivación paso a paso
+
+| Símbolo | Significado | Unidades |
+| :--- | :--- | :---: |
+| $\mathbf{E}$ | Campo eléctrico uniforme o de Faraday | $\mathrm{V/nm}$ |
+| $c_E$ | Factor eléctrico (`EFIELD_CONV`) | $96.485332123\ \mathrm{kJ\cdot mol^{-1}\cdot e^{-1}\cdot (V/nm)^{-1}}$ |
+| $B_0, G_z$ | Campo base y gradiente espacial en $z$ | $\mathrm{T}$, $\mathrm{T/nm}$ |
+| $\chi_{\mu\mathrm{CGS}}$ | Contraste de susceptibilidad molar por átomo | $10^{-6}\ \mathrm{cm^3/mol}$ |
+
+1. **Campo eléctrico uniforme (`EFIELD_CONV`):**
+   - **[Identidad exacta]:** $1\,e \cdot 1\ \mathrm{V/nm} = e N_A \cdot 10^{-3}\ \mathrm{kJ/(mol\cdot nm)} = 96.48533212331002\ \mathrm{kJ/(mol\cdot nm)}$.
+   - **[Identidad exacta]:** $U_E(\mathbf{r}_i) = -q_i c_E (E_x x_i + E_y y_i + E_z z_i) \implies \mathbf{F}_i = -\nabla_i U_E = q_i c_E \mathbf{E}$.
+2. **Fuerza de gradiente de Kelvin (`KELVIN_CONV_CGS`):**
+   - **[Identidad exacta]:** $U_{\mathrm{grad}}(\mathbf{r}_i) = -c_{\mathrm{dia}}\,\chi_i\,|\mathbf{B}(\mathbf{r}_i)|^2$ con $c_{\mathrm{dia}} = 5.0 \times 10^{-9}$.
+   - **[Derivada verificada con `SymPy`]:** para $B_z(z) = B_0 + G_z z$:
+     $$F_{z,i}(z_i) = -\frac{\partial U_{\mathrm{grad}}}{\partial z_i} = +2\,c_{\mathrm{dia}}\,\chi_i\,G_z\,(B_0 + G_z z_i)$$
+   - **[Condición de Maxwell verificada con `SymPy`]:** en 3D con simetría axial, $\mathbf{B} = (-\frac{1}{2}G_z x, -\frac{1}{2}G_z y, B_0 + G_z z)$ cumple $\nabla\cdot\mathbf{B} = 0$ idénticamente. En cajas con condiciones periódicas (`PBC`), pasar `B_squared_expr="(B0_grad + dB_grad*sin(2*pi*z/Lz))^2"` evita saltos energéticos en las fronteras.
+
+## Explicación del código línea por línea (`smf_openmm/external_fields.py`)
+
+```python
+# L12-L15: Factores exactos CODATA 2018 y CGS -> OpenMM
+EFIELD_CONV: float = 96.48533212331002
+KELVIN_CONV_CGS: float = 5.0e-9
+
+# L29-L38: Campo eléctrico uniforme (force_group=1)
+    charges = list(charges_override) if charges_override is not None else extract_system_charges(system)
+    force = mm.CustomExternalForce("-q_ef * (Ex_kj*x + Ey_kj*y + Ez_kj*z)")
+    force.addGlobalParameter("Ex_kj", float(E_v_per_nm[0]) * EFIELD_CONV)
+    force.addGlobalParameter("Ey_kj", float(E_v_per_nm[1]) * EFIELD_CONV)
+    force.addGlobalParameter("Ez_kj", float(E_v_per_nm[2]) * EFIELD_CONV)
+    force.addPerParticleParameter("q_ef")
+    force.setForceGroup(int(force_group))
+    for p_idx, q_e in enumerate(charges):
+        force.addParticle(p_idx, [float(q_e)])
+
+# L52-L60: Fuerza de gradiente magnético de Kelvin (force_group=4)
+    expr = f"-kelvin_conv * chi_ucgs * ({B_squared_expr})"
+    force = mm.CustomExternalForce(expr)
+    force.addGlobalParameter("kelvin_conv", KELVIN_CONV_CGS)
+    if global_params:
+        for k, v in global_params.items():
+            force.addGlobalParameter(k, float(v))
+    force.addPerParticleParameter("chi_ucgs")
+    force.setForceGroup(int(force_group))
+```
+
+- **L30–L33:** se multiplica `E_v_per_nm` por `EFIELD_CONV` una sola vez en CPU al crear los parámetros globales `Ex_kj, Ey_kj, Ez_kj`, reduciendo operaciones por átomo en la GPU.
+- **L52–L58:** `CustomExternalForce` evalúa `x, y, z` en la posición instantánea de **cada átomo individual**, de modo que átomos en regiones distintas de la proteína reciben automáticamente su campo local $\mathbf{B}(\mathbf{r}_i)$ y su gradiente exacto $\nabla|\mathbf{B}(\mathbf{r}_i)|^2$.
+
+---
+
+# Mapa global de integración y verificación (`SMF-OPENMM`)
+
+La tabla siguiente resume cómo coexisten sin interferencia los cuatro módulos dentro de un único `openmm.Context` y qué prueba automatizada certifica cada ecuación:
+
+| Módulo | Parámetros globales | Grupo de energía | Verificación simbólica / numérica |
+| :--- | :--- | :---: | :--- |
+| `lorentz.py` | `Bx_lor, By_lor, Bz_lor` | Integrador | `SymPy` ($|\mathbf{v}^+|^2 - |\mathbf{v}^-|^2 = 0$), `pytest` (`1 MT`, `500 kT` `SETTLE`) |
+| `diamagnetism.py` | `Bx_dia, By_dia, Bz_dia` | `2` (planar), `3` (axial/coop.) | `SymPy` ($\tau = -c_{\mathrm{dia}}\Delta\chi B^2\sin 2\theta$), `pytest` (Worcester, $\sum\mathbf{F}=\mathbf{0}$) |
+| `mapping.py` | — (pre-MD en CPU) | Genera `2` y `3` | `SymPy` ($\frac{1}{3}\mathrm{Tr}\,\boldsymbol{\chi}=\bar{\chi}$), `pytest` (JSON `TYR/ASP/GLN/POPC`) |
+| `external_fields.py` | `Ex_kj..Ez_kj`, `B0_grad, Gz_grad` | `1` (eléctrico), `4` (Kelvin) | `SymPy` ($F_z$ y $\nabla\cdot\mathbf{B}=0$), `pytest` (coexistencia sin colisiones) |
