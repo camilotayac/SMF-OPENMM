@@ -359,3 +359,44 @@ def test_pre_md_protein_and_lipid_mapping_json_roundtrip(tmp_path):
     assert np.allclose(tensor_info["tensor"], tensor_info["tensor"].T)
 
 
+def test_chain_break_missing_loop_does_not_create_fake_peptide_bond():
+    """Ensures unbonded crystallographic chain breaks inside a chain do not create spurious peptide planes."""
+    from smf_openmm import add_protein_diamagnetic_force, map_diamagnetic_subunits
+
+    top = app.Topology()
+    ch = top.addChain("A")
+    # Segment 1: Res 10 bonded to Res 11
+    r10 = top.addResidue("ALA", ch, id="10")
+    ca10 = top.addAtom("CA", app.element.carbon, r10)
+    c10 = top.addAtom("C", app.element.carbon, r10)
+    o10 = top.addAtom("O", app.element.oxygen, r10)
+    top.addBond(ca10, c10)
+    top.addBond(c10, o10)
+
+    r11 = top.addResidue("ALA", ch, id="11")
+    n11 = top.addAtom("N", app.element.nitrogen, r11)
+    ca11 = top.addAtom("CA", app.element.carbon, r11)
+    c11 = top.addAtom("C", app.element.carbon, r11)
+    o11 = top.addAtom("O", app.element.oxygen, r11)
+    top.addBond(c10, n11)  # Real covalent peptide bond 10 -> 11
+    top.addBond(n11, ca11)
+    top.addBond(ca11, c11)
+    top.addBond(c11, o11)
+
+    # Missing loop 12..24 -> Segment 2 starts at Res 25 (NOT bonded to c11!)
+    r25 = top.addResidue("ALA", ch, id="25")
+    n25 = top.addAtom("N", app.element.nitrogen, r25)
+    ca25 = top.addAtom("CA", app.element.carbon, r25)
+    top.addBond(n25, ca25)
+
+    smap = map_diamagnetic_subunits(top)
+    assert smap["summary"]["counts_by_subunit"] == {"peptide_bond": 1}
+
+    sys_p = mm.System()
+    for _ in range(top.getNumAtoms()):
+        sys_p.addParticle(12.0)
+    _, subs = add_protein_diamagnetic_force(top, sys_p, B_tesla=(0.0, 0.0, 10.0))
+    assert len(subs) == 1
+
+
+
