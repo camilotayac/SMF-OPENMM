@@ -71,7 +71,7 @@ Partimos de la segunda ley de Newton con la fuerza de Lorentz pura:
 
 $$\frac{d\mathbf{v}_i}{dt} = \frac{q_i}{m_i}(\mathbf{v}_i \times \mathbf{B}) = \mathbf{v}_i \times \boldsymbol{\Omega}_i, \qquad \boldsymbol{\Omega}_i = \frac{q_i}{m_i}\mathbf{B}$$
 
-- **[Identidad exacta]:** sustituimos $q_{\mathrm{SI}} = q_i\,e$, $m_{\mathrm{SI}} = m_i \cdot 10^{-3} / N_A$ (en $\mathrm{kg}$) y $1\ \mathrm{s} = 10^{12}\ \mathrm{ps}$:
+- **[Identidad exacta en el sistema molar de OpenMM]:** en `openmm.unit`, `1 dalton` se define exactamente como la masa molar $1\ \mathrm{g/mol} = 10^{-3}\ \mathrm{kg/mol}$ (sin la discrepancia post-SI 2019 de $M_u$). Sustituyendo $q_{\mathrm{SI}} = q_i\,e$, $m_{\mathrm{SI}} = m_i \cdot 10^{-3} / N_A$ (en $\mathrm{kg}$) y $1\ \mathrm{s} = 10^{12}\ \mathrm{ps}$:
   $$\Omega_i\,[\mathrm{ps^{-1}}] = \frac{q_i\,e\,B}{m_i \cdot 10^{-3}/N_A} \cdot 10^{-12} = (e N_A \cdot 10^{-9})\frac{q_i B}{m_i} = (F_A \cdot 10^{-9})\frac{q_i B}{m_i}$$
 - **[Identidad exacta CODATA 2018]:** con $e = 1.602176634 \times 10^{-19}\ \mathrm{C}$ y $N_A = 6.02214076 \times 10^{23}\ \mathrm{mol^{-1}}$, la constante de Faraday es $F_A = 96\,485.33212331001\ \mathrm{C/mol}$, de donde:
   $$c_L = 9.648533212331001 \times 10^{-5}\ \mathrm{ps^{-1}\cdot u\cdot e^{-1}\cdot T^{-1}}$$
@@ -107,14 +107,14 @@ donde $\boldsymbol{\xi} \sim \mathcal{N}(\mathbf{0}, \mathbf{I}_3)$ es ruido gau
 
 ## Traza numérica concreta (ion $\mathrm{Na^+}$ a $B_z = 1\ \mathrm{MT}$)
 
-Con $q = +1\,e$, $m = 22.98977\ \mathrm{u}$, $\Delta t = 0.010\ \mathrm{ps}$, $\mathbf{B} = (0, 0, 10^6)\ \mathrm{T}$ y $\mathbf{v}^- = (0.50, 0.00, 0.20)\ \mathrm{nm/ps}$:
+Con $q = +1\,e$, $m = 22.98977\ \mathrm{u}$, $\Delta t = 0.010\ \mathrm{ps}$, $\mathbf{B} = (0, 0, 10^6)\ \mathrm{T}$ y $\mathbf{v}^- = (0.50, 0.00, 0.20)\ \mathrm{nm/ps}$, durante **un subpaso** `R`($\Delta t/2$):
 
 1. `qm` $= 9.648533 \times 10^{-5} \times (+1) / 22.98977 = 4.19688 \times 10^{-6}\ \mathrm{ps^{-1}\cdot T^{-1}}$.
 2. `t_vec` $= 0.25 \times 0.010 \times (4.19688 \times 10^{-6}) \times (0, 0, 10^6) = (0, 0, 0.0104922)$.
 3. `s_vec` $= 2\mathbf{t}/(1 + 0.0104922^2) = (0, 0, 0.0209821)$.
 4. `v_p` $= (0.50, 0, 0.20) + (0, -0.50 \times 0.0104922, 0) = (0.50, -0.0052461, 0.20)$.
-5. `v` $= (0.50, 0, 0.20) + (-0.0052461 \times 0.0209821,\; -0.50 \times 0.0209821,\; 0) = (0.4998899,\; -0.0104910,\; 0.20)$.
-6. Verificación de norma: $|\mathbf{v}^-|^2 = 0.2900000$, $|\mathbf{v}^+|^2 = 0.2900000$ (error relativo $< 10^{-15}$).
+5. `v` (tras el primer subpaso `R`) $= (0.50, 0, 0.20) + (-0.0052461 \times 0.0209821,\; -0.50 \times 0.0209821,\; 0) = (0.4998899,\; -0.0104910,\; 0.20)$. Tras el paso NVE completo (`integ.step(1)`, que aplica **dos** subpasos `R`($\Delta t/2$)), $\mathbf{v}(\Delta t) = (0.4995598,\; -0.0209775,\; 0.20)\ \mathrm{nm/ps}$.
+6. Verificación de norma: $|\mathbf{v}^-|^2 = 0.2900000$, $|\mathbf{v}^+|^2 = 0.2900000$ y $|\mathbf{v}(\Delta t)|^2 = 0.2900000$ (error relativo $< 10^{-15}$).
 
 ## Explicación del código línea por línea (`smf_openmm/lorentz.py`)
 
@@ -229,7 +229,7 @@ def remove_cm_motion_remover(system: mm.System) -> int:
 | Símbolo | Significado físico | Tipo | Unidades |
 | :--- | :--- | :---: | :---: |
 | $\chi_{\mu\mathrm{CGS}}$ | Susceptibilidad molar tabulada (Tabla S1) | Escalar | $10^{-6}\ \mathrm{cm^3/mol}$ |
-| $\Delta\chi$ | Anisotropía diamagnética ($K_\parallel - K_\perp$) | Escalar | $10^{-6}\ \mathrm{cm^3/mol}$ |
+| $\Delta\chi$ | Anisotropía respecto al eje de simetría ($\chi_{\mathrm{eje}} - \chi_{\perp\mathrm{eje}}$: $K_{\mathrm{normal}} - K_{\mathrm{plano}} < 0$ en planares; $K_{\mathrm{axial}} - K_\perp < 0$ en axiales) | Escalar | $10^{-6}\ \mathrm{cm^3/mol}$ |
 | $\bar{\chi}$ | Susceptibilidad molar media ($\frac{1}{3}\mathrm{Tr}\,\boldsymbol{\chi}$) | Escalar | $10^{-6}\ \mathrm{cm^3/mol}$ |
 | $c_{\mathrm{dia}}$ | Factor exacto (`DIA_CONV`) | Constante | $5.0 \times 10^{-9}\ \mathrm{kJ\cdot mol^{-1}\cdot T^{-2}\cdot \mu CGS^{-1}}$ |
 | $\mathbf{u}, \mathbf{w}$ | Vectores de arista del plano de 3 átomos | Vectores $\mathbb{R}^3$ | $\mathrm{nm}$ |
@@ -298,7 +298,7 @@ def create_planar_diamagnetic_force(B_tesla=(0.0, 0.0, 0.0), force_group=2):
     force.setForceGroup(int(force_group))
     return force
 
-# L180-L208: Fuerza cooperativa de dominio por centroides de masa
+# L188-L216: Fuerza cooperativa de dominio por centroides de masa
 def create_cooperative_domain_diamagnetic_force(
     group_neg_indices, group_pos_indices, dchi_eff_ucgs, B_tesla=(0.0, 0.0, 0.0), force_group=3
 ):
@@ -329,8 +329,8 @@ def create_cooperative_domain_diamagnetic_force(
 | $\mathbf{n} = \mathbf{u} \times \mathbf{w}$ | L61–L63 | `"nx = uy*wz - uz*wy; ..."` |
 | $U_{\mathrm{planar}} = -c_{\mathrm{dia}}\Delta\chi(\mathbf{n}\cdot\mathbf{B})^2 / (n^2+\epsilon)$ | L59–L60 | `"-dia_conv * dchi * ((nx*Bx_dia + ...)^2) / n2"` |
 | $U_{\mathrm{axial}}$ (2 átomos, lípidos) | L85–L88 | `CustomCompoundBondForce(2, ...)` |
-| $U_{\mathrm{coop}}$ (centroides de masa $\mathrm{C}_\alpha$) | L193–L206 | `CustomCentroidBondForce(2, ...)` |
-| $\boldsymbol{\chi}_{\mathrm{total}} = \sum_s [(\bar{\chi}_s - \frac{\Delta\chi_s}{3})\mathbf{I}_3 + \Delta\chi_s\,\hat{\mathbf{n}}_s\otimes\hat{\mathbf{n}}_s]$ | L166–L169 | `k_inplane * eye3 + dchi * np.outer(n, n)` + `np.linalg.eigh` |
+| $U_{\mathrm{coop}}$ (centroides de masa $\mathrm{C}_\alpha$) | L201–L214 | `CustomCentroidBondForce(2, ...)` |
+| $\boldsymbol{\chi}_{\mathrm{total}} = \sum_s [(\bar{\chi}_s - \frac{\Delta\chi_s}{3})\mathbf{I}_3 + \Delta\chi_s\,\hat{\mathbf{n}}_s\otimes\hat{\mathbf{n}}_s]$ | L174–L177 | `k_inplane * eye3 + dchi * np.outer(n, n)` + `np.linalg.eigh` |
 
 ---
 
@@ -356,32 +356,34 @@ Por ello, `mapping.py` lee el catálogo JSON verificado [`smf_openmm/data/babaei
     solvent_set = set(catalog.get("solvent_ignore", []))
     lipid_set = set(lipid_resnames) if lipid_resnames is not None else set(catalog.get("lipid_resnames", []))
 
-# L69-L76: Grafo de enlaces covalentes para detectar colas alifáticas lipídicas
+# L69-L76: Grafo de enlaces covalentes para validar cortes de cadena y colas lipídicas
     neighbors: dict[int, set[int]] = defaultdict(set)
     atom_by_index: dict[int, mm.app.Atom] = {}
-    if include_lipids and lipid_set:
-        for atom in topology.atoms():
-            atom_by_index[atom.index] = atom
-        for a1, a2 in topology.bonds():
-            neighbors[a1.index].add(a2.index)
-            neighbors[a2.index].add(a1.index)
+    for atom in topology.atoms():
+        atom_by_index[atom.index] = atom
+    for a1, a2 in topology.bonds():
+        neighbors[a1.index].add(a2.index)
+        neighbors[a2.index].add(a1.index)
 
-# L102-L120: Detección de enlaces peptídicos (C_i, O_i, N_{i+1})
+# L101-L129: Detección de enlaces peptídicos (C_i, O_i, N_{i+1}) con guardia ante missing loops
         for i in range(len(prot_res) - 1):
             r_cur, r_nxt = prot_res[i], prot_res[i + 1]
             am_cur, am_nxt = prot_maps[i], prot_maps[i + 1]
             if all(n in am_cur for n in cur_names) and all(n in am_nxt for n in nxt_names):
+                c_idx, n_idx = am_cur.get("C"), am_nxt.get("N")
+                if c_idx is not None and n_idx is not None and neighbors.get(c_idx) and neighbors.get(n_idx) and (n_idx not in neighbors[c_idx]):
+                    continue
                 atom_ids = [am_cur[n] for n in cur_names] + [am_nxt[n] for n in nxt_names]
                 _register({..., "subunit": bb_sub, "atoms": atom_ids, "dchi": float(bb_params["dchi"]), ...})
 
-# L123-L148: Detección de cadenas laterales aromáticas (PHE/TYR/TRP/HIS) y polares (ASP/GLU/ASN/GLN)
+# L132-L157: Detección de cadenas laterales aromáticas (PHE/TYR/TRP/HIS) y polares (ASP/GLU/ASN/GLN)
         for res, am in zip(prot_res, prot_maps):
             rule = sc_rules.get(res.name)
             ...
             if all(n in am for n in req_atoms):
                 _register({..., "subunit": sub_key, "atoms": [am[n] for n in req_atoms], ...})
 
-# L158-L189: Detección de segmentos alifáticos C-C en lípidos sin heteroátomos vecinos
+# L167-L198: Detección de segmentos alifáticos C-C en lípidos sin heteroátomos vecinos
                 for atom in res.atoms():
                     if not _is_carbon(atom): continue
                     nbrs_i = neighbors.get(atom.index, set())
@@ -394,22 +396,22 @@ Por ello, `mapping.py` lee el catálogo JSON verificado [`smf_openmm/data/babaei
                         _register({..., "subunit": "alkane_CH2", "atoms": [pair[0], pair[1]], ...})
 ```
 
-- **L74–L76:** preindexar `neighbors` convierte la búsqueda de vecinos químicos de cada carbono de $O(N_{\text{enlaces}})$ a $O(1)$.
-- **L159–L175:** cada par `(min, max)` se registra en `seen_bonds` para evitar contar dos veces el mismo enlace `C22-C23` y `C23-C22`.
-- **L228–L262 (`add_diamagnetic_forces_from_map`):** separa las entradas `planar` (`3` átomos) y `axial` (`2` átomos) del mapa y construye exactamente las fuerzas correspondientes en OpenMM sin repetir lógica de topología.
-- **L265–L306 (`compute_babaei_susceptibility_tensor_from_map`):** usa exactamente el mismo mapa para calcular $\boldsymbol{\chi}_{\mathrm{total}}$ unificado (proteína + lípidos), devolviendo autovalores, autovectores, anisotropía total $\chi_3 - \chi_1$ y anisotropía axial $\chi_3 - \frac{1}{2}(\chi_1 + \chi_2)$.
+- **L69–L76 y L105–L114:** preindexar `neighbors` convierte la búsqueda de vecinos químicos a $O(1)$ y descarta falsos enlaces peptídicos a través de bucles cristalográficos faltantes (*missing loops*) cuando `C_i` y `N_{i+1}` tienen enlaces definidos pero no están unidos entre sí.
+- **L166–L184:** cada par `(min, max)` se registra en `seen_bonds` para evitar contar dos veces el mismo enlace `C22-C23` y `C23-C22`.
+- **L237–L271 (`add_diamagnetic_forces_from_map`):** separa las entradas `planar` (`3` átomos) y `axial` (`2` átomos) del mapa y construye exactamente las fuerzas correspondientes en OpenMM sin repetir lógica de topología.
+- **L274–L314 (`compute_babaei_susceptibility_tensor_from_map`):** usa exactamente el mismo mapa para calcular $\boldsymbol{\chi}_{\mathrm{total}}$ unificado (proteína + lípidos), devolviendo autovalores, autovectores, anisotropía total $\chi_3 - \chi_1$ y anisotropía axial $\chi_3 - \frac{1}{2}(\chi_1 + \chi_2)$.
 
 ## Tabla Puente Topología $\leftrightarrow$ Código (`mapping.py`)
 
 | Concepto biofísico / matemático | Líneas en `smf_openmm/mapping.py` | Implementación exacta |
 | :--- | :---: | :--- |
 | Catálogo Tabla S1 (Babaei et al., 2017) | L24–L31 | `load_babaei_table_s1()` $\leftarrow$ `data/babaei_table_s1.json` |
-| Enlace peptídico `C_i-O_i-N_{i+1}` | L98–L120 | `cur_names = ["C", "O"]`, `nxt_names = ["N"]` |
-| Anillos aromáticos y cadenas polares | L123–L148 | `sc_rules.get(res.name)` (`PHE, TYR, TRP, HIS, ASP, GLU, ASN, GLN`) |
-| Colas acilo lipídicas `alkane_CH2` | L151–L189 | Enlaces `C-C` intra-residuo libres de `O, N, P, S` |
-| Auditoría serializable antes de la MD | L213–L225 | `save_diamagnetic_map_json` / `load_diamagnetic_map_json` |
-| Construcción de fuerzas GPU desde mapa | L228–L262 | `add_diamagnetic_forces_from_map` |
-| Tensor $3\times 3$ unificado (planar + axial) | L265–L306 | `compute_babaei_susceptibility_tensor_from_map` |
+| Enlace peptídico `C_i-O_i-N_{i+1}` (sin cortes) | L97–L129 | `cur_names = ["C", "O"]`, `nxt_names = ["N"]` + validación `neighbors` |
+| Anillos aromáticos y cadenas polares | L132–L157 | `sc_rules.get(res.name)` (`PHE, TYR, TRP, HIS, ASP, GLU, ASN, GLN`) |
+| Colas acilo lipídicas `alkane_CH2` | L160–L198 | Enlaces `C-C` intra-residuo libres de `O, N, P, S` |
+| Auditoría serializable antes de la MD | L222–L234 | `save_diamagnetic_map_json` / `load_diamagnetic_map_json` |
+| Construcción de fuerzas GPU desde mapa | L237–L271 | `add_diamagnetic_forces_from_map` |
+| Tensor $3\times 3$ unificado (planar + axial) | L274–L314 | `compute_babaei_susceptibility_tensor_from_map` |
 
 ---
 
@@ -429,9 +431,9 @@ Por ello, `mapping.py` lee el catálogo JSON verificado [`smf_openmm/data/babaei
    - **[Identidad exacta]:** $U_E(\mathbf{r}_i) = -q_i c_E (E_x x_i + E_y y_i + E_z z_i) \implies \mathbf{F}_i = -\nabla_i U_E = q_i c_E \mathbf{E}$.
 2. **Fuerza de gradiente de Kelvin (`KELVIN_CONV_CGS`):**
    - **[Identidad exacta]:** $U_{\mathrm{grad}}(\mathbf{r}_i) = -c_{\mathrm{dia}}\,\chi_i\,|\mathbf{B}(\mathbf{r}_i)|^2$ con $c_{\mathrm{dia}} = 5.0 \times 10^{-9}$.
-   - **[Derivada verificada con `SymPy`]:** para $B_z(z) = B_0 + G_z z$:
+   - **[Derivada sobre el eje verificada con `SymPy`]:** en la aproximación axial ($x, y \approx 0$) con $B_z(z) = B_0 + G_z z$:
      $$F_{z,i}(z_i) = -\frac{\partial U_{\mathrm{grad}}}{\partial z_i} = +2\,c_{\mathrm{dia}}\,\chi_i\,G_z\,(B_0 + G_z z_i)$$
-   - **[Condición de Maxwell verificada con `SymPy`]:** en 3D con simetría axial, $\mathbf{B} = (-\frac{1}{2}G_z x, -\frac{1}{2}G_z y, B_0 + G_z z)$ cumple $\nabla\cdot\mathbf{B} = 0$ idénticamente. En cajas con condiciones periódicas (`PBC`), pasar `B_squared_expr="(B0_grad + dB_grad*sin(2*pi*z/Lz))^2"` evita saltos energéticos en las fronteras.
+   - **[Condición 3D de Maxwell verificada con `SymPy`]:** fuera del eje, el campo estático en vacío $\mathbf{B} = (-\frac{1}{2}G_z x, -\frac{1}{2}G_z y, B_0 + G_z z)$ cumple $\nabla\cdot\mathbf{B} = 0$ y $\nabla\times\mathbf{B} = \mathbf{0}$ idénticamente, con `B_squared_expr="0.25*(Gz_grad^2)*(x^2 + y^2) + (B0_grad + Gz_grad*z)^2"`. En cajas con condiciones periódicas (`PBC`), pasar `B_squared_expr="(B0_grad + dB_grad*sin(2*pi*z/Lz))^2"` evita saltos energéticos en las fronteras.
 
 ## Explicación del código línea por línea (`smf_openmm/external_fields.py`)
 
@@ -473,7 +475,7 @@ La tabla siguiente resume cómo coexisten sin interferencia los cuatro módulos 
 
 | Módulo | Parámetros globales | Grupo de energía | Verificación simbólica / numérica |
 | :--- | :--- | :---: | :--- |
-| `lorentz.py` | `Bx_lor, By_lor, Bz_lor` | Integrador | `SymPy` ($|\mathbf{v}^+|^2 - |\mathbf{v}^-|^2 = 0$), `pytest` (`1 MT`, `500 kT` `SETTLE`) |
-| `diamagnetism.py` | `Bx_dia, By_dia, Bz_dia` | `2` (planar), `3` (axial/coop.) | `SymPy` ($\tau = -c_{\mathrm{dia}}\Delta\chi B^2\sin 2\theta$), `pytest` (Worcester, $\sum\mathbf{F}=\mathbf{0}$) |
-| `mapping.py` | — (pre-MD en CPU) | Genera `2` y `3` | `SymPy` ($\frac{1}{3}\mathrm{Tr}\,\boldsymbol{\chi}=\bar{\chi}$), `pytest` (JSON `TYR/ASP/GLN/POPC`) |
-| `external_fields.py` | `Ex_kj..Ez_kj`, `B0_grad, Gz_grad` | `1` (eléctrico), `4` (Kelvin) | `SymPy` ($F_z$ y $\nabla\cdot\mathbf{B}=0$), `pytest` (coexistencia sin colisiones) |
+| `lorentz.py` | `Bx_lor, By_lor, Bz_lor` | Integrador | `SymPy`/`Z3` ($|\mathbf{v}^+|^2 - |\mathbf{v}^-|^2 = 0$), `Pint`, `pytest` (`1 MT`, `500 kT` `SETTLE`) |
+| `diamagnetism.py` | `Bx_dia, By_dia, Bz_dia` | `2` (planar), `3` (axial/coop.) | `SymPy` ($\tau = -c_{\mathrm{dia}}\Delta\chi B^2\sin 2\theta$), dif. finitas (`< 1e-10`), `pytest` (Worcester) |
+| `mapping.py` | — (pre-MD en CPU) | Genera `2` y `3` | `SymPy` ($\frac{1}{3}\mathrm{Tr}\,\boldsymbol{\chi}=\bar{\chi}$), `pytest` (JSON `TYR/ASP/GLN/POPC` + *missing loops*) |
+| `external_fields.py` | `Ex_kj..Ez_kj`, `B0_grad, Gz_grad` | `1` (eléctrico), `4` (Kelvin) | `SymPy` ($F_z$, $\nabla\cdot\mathbf{B}=0$, $\nabla\times\mathbf{B}=\mathbf{0}$), dif. finitas (`< 1e-10`) |

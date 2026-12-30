@@ -113,6 +113,11 @@ def add_protein_diamagnetic_force(
     force = create_planar_diamagnetic_force(B_tesla=B_tesla, force_group=force_group)
     subunits: list[tuple[str, list[int], float, float]] = []
 
+    neighbors: dict[int, set[int]] = {}
+    for a1, a2 in topology.bonds():
+        neighbors.setdefault(a1.index, set()).add(a2.index)
+        neighbors.setdefault(a2.index, set()).add(a1.index)
+
     for chain in topology.chains():
         residues = list(chain.residues())
         atom_maps = [{a.name: a.index for a in res.atoms()} for res in residues]
@@ -120,7 +125,10 @@ def add_protein_diamagnetic_force(
         for i in range(len(residues) - 1):
             am_cur, am_nxt = atom_maps[i], atom_maps[i + 1]
             if "C" in am_cur and "O" in am_cur and "N" in am_nxt:
-                tri = [am_cur["C"], am_cur["O"], am_nxt["N"]]
+                c_idx, n_idx = am_cur["C"], am_nxt["N"]
+                if neighbors.get(c_idx) and neighbors.get(n_idx) and (n_idx not in neighbors[c_idx]):
+                    continue
+                tri = [c_idx, am_cur["O"], n_idx]
                 force.addBond(tri, [PEPTIDE_DCHI_UCGS * float(scale_factor)])
                 subunits.append(("peptide", tri, PEPTIDE_DCHI_UCGS, PEPTIDE_CHI_MEAN_UCGS))
 

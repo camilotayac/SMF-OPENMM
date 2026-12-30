@@ -65,15 +65,14 @@ def map_diamagnetic_subunits(
     solvent_set = set(catalog.get("solvent_ignore", []))
     lipid_set = set(lipid_resnames) if lipid_resnames is not None else set(catalog.get("lipid_resnames", []))
 
-    # Pre-index bonded neighbors for fast aliphatic lipid carbon detection
+    # Pre-index bonded neighbors for chain-break validation and aliphatic lipid carbon detection
     neighbors: dict[int, set[int]] = defaultdict(set)
     atom_by_index: dict[int, mm.app.Atom] = {}
-    if include_lipids and lipid_set:
-        for atom in topology.atoms():
-            atom_by_index[atom.index] = atom
-        for a1, a2 in topology.bonds():
-            neighbors[a1.index].add(a2.index)
-            neighbors[a2.index].add(a1.index)
+    for atom in topology.atoms():
+        atom_by_index[atom.index] = atom
+    for a1, a2 in topology.bonds():
+        neighbors[a1.index].add(a2.index)
+        neighbors[a2.index].add(a1.index)
 
     residues_map: dict[str, list[dict[str, Any]]] = {}
     flat_subunits: list[dict[str, Any]] = []
@@ -94,7 +93,7 @@ def map_diamagnetic_subunits(
         prot_res = [r for r in all_res if r.name not in solvent_set and r.name not in lipid_set]
         prot_maps = [{a.name: a.index for a in res.atoms()} for res in prot_res]
 
-        # 1) Backbone peptide bonds: C_i, O_i, N_{i+1}
+        # 1) Backbone peptide bonds: C_i, O_i, N_{i+1} (skipping crystallographic chain breaks)
         bb_sub = bb_rule["subunit"]
         bb_params = subunits_db[bb_sub]
         cur_names = bb_rule["current_atoms"]
@@ -103,6 +102,16 @@ def map_diamagnetic_subunits(
             r_cur, r_nxt = prot_res[i], prot_res[i + 1]
             am_cur, am_nxt = prot_maps[i], prot_maps[i + 1]
             if all(n in am_cur for n in cur_names) and all(n in am_nxt for n in nxt_names):
+                c_idx = am_cur.get("C")
+                n_idx = am_nxt.get("N")
+                if (
+                    c_idx is not None
+                    and n_idx is not None
+                    and neighbors.get(c_idx)
+                    and neighbors.get(n_idx)
+                    and (n_idx not in neighbors[c_idx])
+                ):
+                    continue
                 atom_ids = [am_cur[n] for n in cur_names] + [am_nxt[n] for n in nxt_names]
                 atom_names = [f"{n}_i" for n in cur_names] + [f"{n}_i+1" for n in nxt_names]
                 _register({

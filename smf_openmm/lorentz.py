@@ -52,7 +52,7 @@ def extract_system_charges(system: mm.System) -> list[float]:
         if isinstance(force, mm.NonbondedForce):
             for p in range(force.getNumParticles()):
                 q_val, _, _ = force.getParticleParameters(p)
-                charges[p] = float(q_val.value_in_unit(unit.elementary_charge))
+                charges[p] += float(q_val.value_in_unit(unit.elementary_charge))
     return charges
 
 
