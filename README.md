@@ -24,7 +24,7 @@ Combina en un mismo `Context` de OpenMM:
 ## Estructura del Repositorio
 
 - `smf_openmm/`: paquete Python reutilizable (`lorentz.py`, `diamagnetism.py`, `mapping.py`, `external_fields.py`, `data/babaei_table_s1.json`).
-- `tests/test_smf_openmm.py`: suite de verificación matemática y numérica (`pytest`, `9/9` validaciones analíticas).
+- `tests/test_smf_openmm.py`: suite de verificación matemática y numérica (`pytest`, `10/10` validaciones analíticas, incluyendo protección IEEE-754 de precisión GPU `'mixed'`/`'double'` y cortes cristalográficos de cadena).
 - `Colab/`: cuadernos `.ipynb` explicativos, aplicados y de validación experimental ejecutados con OpenMM 8.
 - `docs/paper/`: artículo científico publicable en español en Typst (`10` páginas, ecuaciones numeradas, benchmark real de desempeño y bibliografía verificada de `23` referencias en `refs.bib`: [`articulo_smf_openmm.typ`](docs/paper/articulo_smf_openmm.typ) y [`articulo_smf_openmm.pdf`](docs/paper/articulo_smf_openmm.pdf)).
 - `docs/book/`: libro universitario modular desde cero en Typst (`41` páginas, `4` partes, `10` capítulos, `3` apéndices con soluciones breves, glosario y matriz maestra de trazabilidad verificada por página, párrafo y línea, `6` diagramas didácticos Okabe–Ito: [`libro_smf_openmm.typ`](docs/book/libro_smf_openmm.typ) y [`libro_smf_openmm.pdf`](docs/book/libro_smf_openmm.pdf)).

@@ -248,3 +248,105 @@ def create_spreiter_walter_integrator(
     )
     integ.setPerDofVariableByName("qm", [mm.Vec3(val, val, val) for val in qm_factors])
     return integ
+
+
+# IEEE-754 machine epsilons: binary32 (2^-23) and binary64 (2^-52)
+FLOAT32_EPS: float = 2.0 ** -23  # ~1.1920929e-7
+FLOAT64_EPS: float = 2.0 ** -52  # ~2.2204460e-16
+
+
+def check_boris_precision_swamping(
+    B_tesla: tuple[float, float, float],
+    dt_ps: float = 0.002,
+    q_e: float = 1.0,
+    mass_dalton: float = 22.98977,
+) -> dict[str, float | bool]:
+    """
+    Quantifies IEEE-754 rounding error in the Boris half-step rotation v+ = v- + v' x s.
+
+    At clinical/moderate magnetic fields (e.g., B = 0.4 - 10 T, dt = 0.002 ps),
+    |s| ~ 1e-9 .. 1e-8 < eps_float32 (1.19e-7), so pure single-precision ('single')
+    GPU integration swamps v' x s when adding to oblique velocity components.
+    Using OpenMM GPU Precision='mixed' or 'double' executes all CustomIntegrator
+    updates, velocities, positions, and constraints in float64 (eps = 2.22e-16).
+    """
+    if mass_dalton <= 0.0:
+        raise ValueError("mass_dalton must be strictly positive.")
+    b_norm = math.sqrt(float(B_tesla[0]) ** 2 + float(B_tesla[1]) ** 2 + float(B_tesla[2]) ** 2)
+    t_norm = abs(0.25 * float(dt_ps) * LORENTZ_CONV * float(q_e) / float(mass_dalton)) * b_norm
+    s_norm = 2.0 * t_norm / (1.0 + t_norm * t_norm)
+    return {
+        "B_norm_tesla": b_norm,
+        "t_norm": t_norm,
+        "s_norm": s_norm,
+        "ratio_s_to_float32_eps": s_norm / FLOAT32_EPS,
+        "ratio_s_to_float64_eps": s_norm / FLOAT64_EPS,
+        "float32_safe": bool(s_norm == 0.0 or s_norm >= 16.0 * FLOAT32_EPS),
+        "float64_safe": bool(s_norm == 0.0 or s_norm >= 16.0 * FLOAT64_EPS),
+    }
+
+
+def select_magnetic_platform(
+    preferred: str | None = None,
+    precision: str = "mixed",
+    allow_single_precision: bool = False,
+) -> tuple[mm.Platform, dict[str, str]]:
+    """
+    Selects an OpenMM Platform and configures audited numerical precision for SMF-OPENMM.
+
+    On GPU platforms ('CUDA', 'OpenCL'), OpenMM defaults to Precision='single' (float32),
+    which swamps clinical-field Boris velocity rotations (|s| ~ 1e-9 < eps_32 = 1.19e-7)
+    and accumulates multi-microsecond rounding drift. This selector enforces
+    Precision='mixed' (float32 forces + float64 CustomIntegrator/velocities/positions)
+    or Precision='double' by default.
+    """
+    prec = precision.strip().lower()
+    if prec not in ("single", "mixed", "double"):
+        raise ValueError(f"Unsupported precision '{precision}'. Expected 'mixed', 'double', or 'single'.")
+    if prec == "single" and not allow_single_precision:
+        raise ValueError(
+            "Precision='single' (float32 integration) is disabled by default in SMF-OPENMM because "
+            "at clinical/moderate B fields |s_vec| < eps_float32 (1.19e-7), swamping Boris rotations. "
+            "Use precision='mixed' (recommended on GPU) or precision='double', or set allow_single_precision=True."
+        )
+
+    available = [mm.Platform.getPlatform(i).getName() for i in range(mm.Platform.getNumPlatforms())]
+    if preferred is not None:
+        if preferred not in available:
+            raise ValueError(f"Requested platform '{preferred}' not available; installed: {available}")
+        plat = mm.Platform.getPlatformByName(preferred)
+    else:
+        for candidate in ("CUDA", "OpenCL", "CPU", "Reference"):
+            if candidate in available:
+                plat = mm.Platform.getPlatformByName(candidate)
+                break
+        else:
+            plat = mm.Platform.getPlatform(0)
+
+    props: dict[str, str] = {}
+    pname = plat.getName()
+    if pname in ("CUDA", "OpenCL") and "Precision" in plat.getPropertyNames():
+        props["Precision"] = prec
+    return plat, props
+
+
+def create_magnetic_context(
+    system: mm.System,
+    integrator: mm.Integrator,
+    preferred_platform: str | None = None,
+    precision: str = "mixed",
+    allow_single_precision: bool = False,
+) -> mm.Context:
+    """
+    Creates an OpenMM Context with audited float64 integrator state ('mixed' or 'double'
+    on CUDA/OpenCL; native float64 internal integration on CPU/Reference).
+    """
+    plat, props = select_magnetic_platform(
+        preferred=preferred_platform,
+        precision=precision,
+        allow_single_precision=allow_single_precision,
+    )
+    if props:
+        return mm.Context(system, integrator, plat, props)
+    return mm.Context(system, integrator, plat)
+

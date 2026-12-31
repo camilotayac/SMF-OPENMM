@@ -399,4 +399,65 @@ def test_chain_break_missing_loop_does_not_create_fake_peptide_bond():
     assert len(subs) == 1
 
 
+def test_ieee754_gpu_precision_guard_and_float32_regularizer_safety():
+    """
+    Verifies:
+    1) At clinical B = 1.0 T (dt = 2 fs, Na+), |s_vec| < eps_float32 (swamped in float32),
+       whereas float64 ('mixed'/'double' integration) preserves > 10^7 safety margin.
+    2) select_magnetic_platform rejects precision='single' by default and configures 'mixed'.
+    3) Regularizer 1.0e-18 in planar/axial diamagnetic denominators never underflows in float32.
+    """
+    import pytest
+    from smf_openmm import (
+        check_boris_precision_swamping,
+        create_magnetic_context,
+        select_magnetic_platform,
+    )
+
+    diag_1t = check_boris_precision_swamping((0.0, 0.0, 1.0), dt_ps=0.002, q_e=1.0, mass_dalton=22.98977)
+    assert diag_1t["float32_safe"] is False
+    assert diag_1t["float64_safe"] is True
+    assert diag_1t["ratio_s_to_float64_eps"] > 1.0e7
+
+    # Simulate single-step Boris update in raw IEEE-754 float32 vs float64 at B = 1.0 T on oblique velocity
+    v0_64 = np.array([0.50, 0.50, 0.20], dtype=np.float64)
+    t_64 = np.array([0.0, 0.0, diag_1t["t_norm"]], dtype=np.float64)
+    s_64 = 2.0 * t_64 / (1.0 + np.dot(t_64, t_64))
+    v1_64 = v0_64 + np.cross(v0_64 + np.cross(v0_64, t_64), s_64)
+
+    v0_32 = v0_64.astype(np.float32)
+    t_32 = t_64.astype(np.float32)
+    s_32 = np.float32(2.0) * t_32 / (np.float32(1.0) + np.dot(t_32, t_32))
+    v1_32 = v0_32 + np.cross(v0_32 + np.cross(v0_32, t_32), s_32)
+    # In float32, 0.50 + (~2.1e-9) rounds back to 0.50 identically (complete swamping!)
+    assert np.all(v1_32 == v0_32)
+    # In float64 ('mixed'/'double' CustomIntegrator), rotation is resolved accurately
+    assert not np.all(v1_64 == v0_64)
+    assert abs(np.dot(v1_64, v1_64) - np.dot(v0_64, v0_64)) < 1e-15
+
+    # Verify default rejection of single precision and clean creation of magnetic context
+    with pytest.raises(ValueError, match="Precision='single'"):
+        select_magnetic_platform(precision="single")
+
+    sys_ion = mm.System()
+    sys_ion.addParticle(22.98977)
+    integ = create_boris_baoab_integrator(
+        sys_ion, dt_ps=0.002, B_tesla=(0.0, 0.0, 1.0), charges_override=[+1.0], nve=True
+    )
+    ctx = create_magnetic_context(sys_ion, integ, preferred_platform="Reference", precision="mixed")
+    ctx.setPositions([mm.Vec3(0.0, 0.0, 0.0)])
+    ctx.setVelocities([mm.Vec3(0.50, 0.50, 0.20)])
+    integ.step(1)
+    v_omm = ctx.getState(getVelocities=True).getVelocities(asNumpy=True)[0].value_in_unit(
+        unit.nanometer / unit.picosecond
+    )
+    assert not np.allclose(v_omm, v0_64, rtol=0.0, atol=1e-12)
+
+    # Verify 1.0e-18 regularizer is strictly positive normal float32 (>> FLT_MIN = 1.175e-38)
+    eps_32 = np.float32(1.0e-18)
+    assert eps_32 > np.finfo(np.float32).tiny
+    assert float(np.float32(0.0) + eps_32) > 0.0
+
+
+
 

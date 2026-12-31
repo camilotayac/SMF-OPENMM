@@ -6,3 +6,6 @@ __pycache__/
 build/
 dist/
 figures_colab*/
+docs/
+Paper/
+uv.lock

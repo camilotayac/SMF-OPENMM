@@ -10,14 +10,19 @@ Modules:
 """
 
 from .lorentz import (
+    FLOAT32_EPS,
+    FLOAT64_EPS,
     LORENTZ_CONV,
+    check_boris_precision_swamping,
     compute_kinetic_temperature,
     count_effective_dofs,
     create_boris_baoab_integrator,
+    create_magnetic_context,
     create_spreiter_walter_integrator,
     extract_charge_to_mass_factors,
     extract_system_charges,
     remove_cm_motion_remover,
+    select_magnetic_platform,
 )
 from .diamagnetism import (
     AROMATIC_PLANES,
@@ -48,6 +53,8 @@ from .mapping import (
 
 __all__ = [
     "LORENTZ_CONV",
+    "FLOAT32_EPS",
+    "FLOAT64_EPS",
     "DIA_CONV",
     "EFIELD_CONV",
     "KELVIN_CONV_CGS",
@@ -62,6 +69,9 @@ __all__ = [
     "compute_kinetic_temperature",
     "create_boris_baoab_integrator",
     "create_spreiter_walter_integrator",
+    "check_boris_precision_swamping",
+    "select_magnetic_platform",
+    "create_magnetic_context",
     "create_planar_diamagnetic_force",
     "create_axial_diamagnetic_force",
     "create_cooperative_domain_diamagnetic_force",
